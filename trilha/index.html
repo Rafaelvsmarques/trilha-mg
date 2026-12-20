@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Trilha MG • Central de IA</title
+  ><link rel="stylesheet" href="/ui.css" />
+  <header>
+    <div>
+      <b>▲　Trilha MG</b><span id="identity">Ambiente de avaliação</span>
+    </div>
+  </header>
+  <main>
+    <p class="tag">GOVERNANÇA DE IA　 /　 ATENDIMENTO</p>
+    <h1>Central de decisões</h1>
+    <p>Somente casos fictícios. Toda orientação exige conferência humana.</p>
+    <form id="login">
+      <label
+        >Token de acesso<input
+          id="token"
+          required
+          autocomplete="off"
+          type="password" /></label
+      ><button>Entrar</button>
+    </form>
+    <p id="notice" role="status"></p>
+    <div hidden id="portal">
+      <div class="bar">
+        <strong id="balance"></strong><button id="refresh">Atualizar</button
+        ><button id="exit">Sair</button>
+      </div>
+      <section id="operador" hidden>
+        <form id="request">
+          <h2>Nova consulta</h2>
+          <label>Modelo<select id="route" required></select></label>
+          <label
+            >Descrição do chamado<textarea
+              id="text"
+              minlength="3"
+              maxlength="700"
+              required
+            >
+Como acompanhar meu protocolo?</textarea
+            >
+          </label>
+          <button>Gerar rascunho</button>
+        </form>
+        <article>
+          <h2>Decisão</h2>
+          <div id="result" aria-live="polite">Aguardando uma consulta.</div>
+          <form id="lookup">
+            <label>Código do pedido<input required id="code" /></label
+            ><button>Consultar</button>
+          </form>
+          <button id="appeal" hidden>Contestar decisão</button>
+        </article>
+      </section>
+      <section hidden id="revisor">
+        <article>
+          <h2>Revisão humana</h2>
+          <div id="queue"></div>
+        </article>
+      </section>
+      <section hidden id="gestor">
+        <form id="policy">
+          <h2>Política do órgão</h2>
+          <label
+            >Limite mensal em microrreais<input
+              type="number"
+              required
+              id="cap"
+              min="1"
+              max="1000000"
+          /></label>
+          <label
+            >Modelos autorizados, separados por vírgula<input
+              id="models" /></label
+          ><button>Publicar versão</button>
+        </form>
+        <article>
+          <h2>Revisão de acessos</h2>
+          <div id="members"></div>
+        </article>
+      </section>
+      <section hidden id="auditor">
+        <article>
+          <h2>Auditoria</h2>
+          <p>Eventos das últimas 24 horas, em lotes de até 200 registros.</p>
+          <button id="download">Exportar JSON</button>
+        </article>
+      </section>
+      <article hidden id="finance">
+        <h2>Fatura do mês</h2>
+        <div id="bill"></div>
+      </article>
+    </div>
+    <footer>Trilha MG　 /　 Projeto independente • Rafael Marques</footer>
+  </main>
+  <script src="/ui.js"></script>
+</html>

@@ -1,0 +1,538 @@
+from pathlib import Path
+from typing import Annotated, Literal
+from uuid import UUID, uuid4
+
+from fastapi import Depends, FastAPI, Header, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
+
+from . import ai
+from .auth import allow, demo, identity, require
+from .store import db, digest, event, now, one, period, rows, verify
+
+app = FastAPI(title="Trilha MG", version="1.0.0")
+Actor = Annotated[tuple, Depends(identity)]
+MAX = 1000000
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class Query(Input):
+    finalidade: Literal["atendimento"]
+    texto: str = Field(min_length=3, max_length=700)
+    rota: Literal["svm", "logistica", "ollama", "gguf", "openai"]
+
+
+class Decision(Input):
+    pedido: UUID
+    revisao: int
+    politica: int
+    decisao: Literal["orientar", "encaminhar", "recusar"]
+    motivo: Literal["validado", "privacidade", "sem_base", "corrigir"]
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request, exc):
+    return JSONResponse({"detail": "Confira os campos obrigatórios"}, 422)
+
+
+@app.middleware("http")
+async def safe(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if request.url.path == "/":
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        )
+    return response
+
+
+@app.get("/")
+def portal():
+    return FileResponse(Path(__file__).with_name("index.html"))
+
+
+@app.get("/ui.{ext}")
+def asset(ext: Literal["css", "js"]):
+    return FileResponse(Path(__file__).with_name("ui." + ext))
+
+
+@app.get("/health")
+def health():
+    with db(False) as c:
+        require(one(c, "pragma user_version").get("user_version") == 2, 503)
+    return {"ok": True}
+
+
+@app.get("/v1/prontidao")
+def readiness(a: Actor):
+    """Sonda autenticada. Testa os destinos ativos sem transmitir o relato do cidadão."""
+    allow(a, "auditor", "gestor")
+    o = a[0]
+    with db(False) as c:
+        x = org(c, o)
+        targets = catalog(c, o)
+        enabled = one(c, "select count(*) n from routes where org=? and enabled", o)["n"]
+    require(x and x["version"] > 0 and targets and len(targets) == enabled, 503)
+    for target in targets:
+        try:
+            ai.probe(target["name"], target["model"])
+        except Exception:
+            require(False, 503)
+    return {"ok": True}
+
+
+def org(c, o):
+    return one(c, "select * from orgs where org=? and active", o)
+
+
+def used(c, o, m):
+    return one(
+        c,
+        "select coalesce(sum(hold+cost),0) as total from jobs where org=? and month=?",
+        o,
+        m,
+    )["total"]
+
+
+def catalog(c, o):
+    return rows(
+        c,
+        "select * from routes where org=? and enabled and expires>? and model!='' and region!='' and price>0",
+        o,
+        now(),
+    )
+
+
+@app.get("/v1/painel")
+def panel(a: Actor):
+    o, u, r, _ = a
+    with db(False) as c:
+        x = org(c, o)
+        n = used(c, o, period())
+        return dict(
+            **x,
+            perfil=r,
+            ator=u,
+            consumo=n,
+            alerta=100 if n >= x["cap"] else 80 if n * 5 >= x["cap"] * 4 else 0,
+            rotas=catalog(c, o),
+            demo=demo(),
+            mes=period(),
+        )
+
+
+def find(c, o, id):
+    j = one(c, "select * from jobs where org=? and id=?", o, str(id))
+    require(j, 404)
+    return j
+
+
+def record(c, j, action, actor=None):
+    keys = [
+        "id",
+        "route",
+        "model",
+        "policy",
+        "status",
+        "reason",
+        "hold",
+        "cost",
+        "units",
+        "month",
+        "revision",
+    ]
+    event(
+        c,
+        j["org"],
+        actor or j["actor"],
+        action,
+        **{k: j[k] for k in keys},
+        base="1.0",
+        prompt="1.0",
+    )
+
+
+def show(j, code=None):
+    data = {
+        k: j[k]
+        for k in [
+            "id",
+            "status",
+            "reason",
+            "route",
+            "model",
+            "ref",
+            "answer",
+            "hold",
+            "cost",
+            "revision",
+            "policy",
+            "reviewer",
+        ]
+    }
+    return JSONResponse(
+        data,
+        code
+        or {
+            "revisao": 202,
+            "contestada": 202,
+            "reservado": 202,
+            "incerto": 202,
+            "bloqueado": 403,
+            "limite": 429,
+        }.get(j["status"], 200),
+    )
+
+
+@app.post("/v1/consultas")
+def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key")]):
+    allow(a, "operador")
+    o, u = a[:2]
+    fp = digest(q.model_dump())
+    i = str(uuid4())
+    m = period()
+    risk = ai.risk(q.texto)
+    try:
+        topic = ai.classify(q.texto, q.rota) if risk == "comum" else None
+    except Exception:
+        topic = None
+    with db() as c:
+        require(
+            one(
+                c,
+                "select user from users where org=? and user=? and active and role='operador'",
+                o,
+                u,
+            )
+        )
+        old = one(c, "select * from jobs where org=? and actor=? and idem=?", o, u, str(key))
+        if old:
+            require(old["fingerprint"] == fp, 409)
+            return show(old)
+        x = org(c, o)
+        require(x and x["version"] > 0)
+        dest = next((d for d in catalog(c, o) if d["name"] == q.rota), None)
+        status = "reservado"
+        reason = "permitido"
+        hold = 0
+        price = 0
+        if not dest:
+            status, reason = "bloqueado", "destino"
+        elif risk != "comum":
+            status, reason = "revisao", risk
+        elif not topic:
+            status, reason = "revisao", "sem_base"
+        else:
+            price = dest["price"]
+            hold = price * (1024 if q.rota in ("openai", "ollama", "gguf") else 1)
+            before = used(c, o, m)
+            if before + hold > x["cap"]:
+                status, reason, hold = "limite", "saldo", 0
+            else:
+                for threshold in [80, 100]:
+                    if before * 100 < x["cap"] * threshold <= (before + hold) * 100:
+                        event(c, o, u, "alerta", percentual=threshold, mes=m)
+        c.execute(
+            "insert into jobs(id,org,actor,idem,fingerprint,route,model,policy,month,status,reason,ref,created,hold,cost,price,units) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,0)",
+            (
+                i,
+                o,
+                u,
+                str(key),
+                fp,
+                q.rota,
+                dest["model"] if dest else "",
+                x["version"],
+                m,
+                status,
+                reason,
+                topic,
+                now(),
+                hold,
+                price,
+            ),
+        )
+        j = find(c, o, i)
+        record(c, j, "entrada")
+        if not hold:
+            return show(j)
+    try:
+        answer, units = ai.infer(q.rota, topic, j["model"])
+        if type(units) is not int or not 0 < units * price <= hold or not isinstance(answer, str):
+            raise ValueError()
+    except Exception:
+        with db() as c:
+            c.execute(
+                "update jobs set status='incerto',reason='conciliar' where id=? and status='reservado'",
+                (i,),
+            )
+            j = find(c, o, i)
+            record(c, j, "falha")
+            return show(j)
+    with db() as c:
+        j = find(c, o, i)
+        if j["status"] != "reservado":
+            return show(j)
+        if (
+            not answer.strip()
+            or len(answer) > 800
+            or ai.risk(answer) != "comum"
+            or org(c, o).get("version") != j["policy"]
+        ):
+            status, reason, answer = "revisao", "saida_retida", None
+        else:
+            status, reason = "rascunho", "validar_antes_de_usar"
+        c.execute(
+            "update jobs set hold=0,cost=?,units=?,answer=?,status=?,reason=? where id=?",
+            (units * price, units, answer, status, reason, i),
+        )
+        j = find(c, o, i)
+        record(c, j, "liquidacao")
+        return show(j)
+
+
+@app.get("/v1/consultas/{id}")
+def read(id: UUID, a: Actor):
+    with db(False) as c:
+        j = find(c, a[0], id)
+        require(j["actor"] == a[1] or a[2] == "revisor", 404)
+        return show(j, 200)
+
+
+@app.get("/v1/fila")
+def queue(a: Actor):
+    allow(a, "revisor")
+    with db(False) as c:
+        return rows(
+            c,
+            "select id,reason,revision,ref,status,created,reviewer from jobs where org=? and status in ('revisao','contestada') order by created",
+            a[0],
+        )
+
+
+@app.post("/v1/consultas/{id}/contestar")
+def appeal(id: UUID, a: Actor):
+    allow(a, "operador")
+    with db() as c:
+        j = find(c, a[0], id)
+        require(j["actor"] == a[1], 404)
+        require(j["status"] in ("rascunho", "bloqueado", "concluido"), 409)
+        c.execute(
+            "update jobs set status='contestada',revision=revision+1,created=?,reviewer=null where id=?",
+            (now(), str(id)),
+        )
+        j = find(c, a[0], id)
+        record(c, j, "contestacao")
+        return show(j)
+
+
+@app.post("/v1/consultas/{id}/assumir")
+def assign(id: UUID, a: Actor):
+    allow(a, "revisor")
+    o, u = a[:2]
+    with db() as c:
+        j = find(c, o, id)
+        require(j["actor"] != u and j["status"] in ("revisao", "contestada"), 409)
+        if j["reviewer"] and j["reviewer"] != u:
+            require(
+                not one(
+                    c,
+                    "select active from users where org=? and user=? and active",
+                    o,
+                    j["reviewer"],
+                )
+                or now() - j["created"] >= 604800,
+                409,
+            )
+        c.execute(
+            "update jobs set reviewer=?, revision=revision+1,created=? where id=?",
+            (u, now(), j["id"]),
+        )
+        j = find(c, o, id)
+        record(c, j, "atribuicao", u)
+        return show(j, 200)
+
+
+@app.post("/v1/revisoes")
+def review(d: Decision, a: Actor):
+    o, u = a[:2]
+    with db() as c:
+        j = find(c, o, d.pedido)
+        if j["actor"] == u or a[2] != "revisor":
+            record(c, j, "revisao_negada", u)
+            return JSONResponse({"detail": "Revisão não autorizada"}, 403)
+        require(
+            j["status"] in ("revisao", "contestada")
+            and j["revision"] == d.revisao
+            and (not j["reviewer"] or j["reviewer"] == u)
+            and org(c, o)["version"] == d.politica
+            and now() - j["created"] < 604800,
+            409,
+        )
+        require(d.decisao != "orientar" or j["ref"], 409)
+        answer = ai.BASE[j["ref"]][1] if d.decisao == "orientar" else None
+        c.execute(
+            "update jobs set status='concluido',answer=?,reviewer=?,reason=?,policy=?,revision=revision+1 where id=?",
+            (answer, u, d.decisao + "_" + d.motivo, d.politica, j["id"]),
+        )
+        j = find(c, o, d.pedido)
+        record(c, j, "revisao", u)
+        return show(j)
+
+
+class Policy(Input):
+    limite: int = Field(strict=True, gt=0, le=MAX)
+    versao: int
+    habilitar: list[Literal["svm", "logistica", "openai", "ollama", "gguf"]]
+
+
+@app.put("/v1/politica")
+def policy(p: Policy, a: Actor):
+    allow(a, "gestor")
+    o, u = a[:2]
+    with db() as c:
+        x = org(c, o)
+        require(x["version"] == p.versao and x["ceiling"] >= p.limite >= used(c, o, period()), 409)
+        c.execute("update routes set enabled=0 where org=?", (o,))
+        for name in p.habilitar:
+            r = c.execute(
+                "update routes set enabled=1 where org=? and name=? and expires>? and model!='' and region!=''",
+                (o, name, now()),
+            )
+            require(r.rowcount, 409)
+        c.execute("update orgs set cap=?,version=version+1 where org=?", (p.limite, o))
+        event(c, o, u, "politica", **p.model_dump())
+    return {"versao": p.versao + 1}
+
+
+@app.get("/v1/vinculos")
+def members(a: Actor):
+    allow(a, "gestor")
+    with db(False) as c:
+        return rows(
+            c,
+            "select user,role,active,reviewed,reviewed+7776000<=? as pendente from users where org=?",
+            now(),
+            a[0],
+        )
+
+
+@app.put("/v1/vinculos/{user}/{decision}")
+def member(user: str, decision: Literal["revogar", "confirmar"], a: Actor):
+    allow(a, "gestor")
+    o, u = a[:2]
+    require(user != u)
+    with db() as c:
+        r = c.execute(
+            "update users set active=?,reviewed=? where org=? and user=? and active and role!='gestor'",
+            (int(decision == "confirmar"), now(), o, user),
+        )
+        require(r.rowcount, 404)
+        event(c, o, u, decision, alvo=user)
+    return {"ok": True}
+
+
+@app.get("/v1/eventos")
+def export(a: Actor, inicio: int, fim: int, apos: int = 0):
+    allow(a, "auditor")
+    o, u = a[:2]
+    require(0 <= inicio <= fim <= now() + 60 and fim - inicio <= 31 * 86400, 422)
+    with db() as c:
+        require(verify(c, o), 409)
+        data = rows(
+            c,
+            "select id,body,mac from events where org=? and id>? and json_extract(body,'$.utc') between ? and ? and json_extract(body,'$.action')!='exportacao' order by id limit 200",
+            o,
+            apos,
+            inicio,
+            fim,
+        )
+        meta = dict(
+            org=o,
+            ator=u,
+            inicio=inicio,
+            fim=fim,
+            apos=apos,
+            n=len(data),
+        )
+        meta["assinatura"] = digest([meta, data])
+        event(c, o, u, "exportacao", manifesto=meta)
+        return dict(manifesto=meta, eventos=data)
+
+
+@app.get("/v1/faturas/{mes}")
+def bill(mes: str, a: Actor):
+    allow(a, "gestor", "auditor")
+    with db(False) as c:
+        return rows(
+            c,
+            "select id,model,route,price,units,cost,hold,status from jobs where org=? and month=? order by created",
+            a[0],
+            mes,
+        )
+
+
+@app.post("/v1/conciliar/{id}")
+def reconcile(id: UUID, unidades: int, a: Actor):
+    allow(a, "gestor")
+    with db() as c:
+        j = find(c, a[0], id)
+        require(
+            j["status"] == "incerto" or (j["status"] == "reservado" and now() - j["created"] > 300),
+            409,
+        )
+        require(0 <= unidades * j["price"] <= j["hold"], 422)
+        c.execute(
+            "update jobs set units=?,cost=price*?,hold=0,status='conciliado',reason='manual' where id=?",
+            (unidades, unidades, j["id"]),
+        )
+        record(c, find(c, a[0], id), "conciliacao", a[1])
+    return {"ok": True}
+
+
+class Statement(Input):
+    mes: str = Field(pattern=r"^20[0-9]{2}-(0[1-9]|1[012])$")
+    valores: dict[UUID, Annotated[int, Field(ge=0, le=10**12, strict=True)]] = Field(
+        max_length=50000
+    )
+
+
+@app.post("/v1/faturas/conferir")
+def statement(s: Statement, a: Actor):
+    """Compara o extrato do provedor por correlação sem modificar o caixa."""
+    allow(a, "gestor", "auditor")
+    with db() as c:
+        ledger = rows(
+            c,
+            "select id,cost,hold from jobs where org=? and month=? and (cost>0 or hold>0)",
+            a[0],
+            s.mes,
+        )
+        billed = {str(k): v for k, v in s.valores.items()}
+        changes = []
+        for j in ledger:
+            amount = billed.pop(j["id"], None)
+            if j["hold"]:
+                why = "reserva_pendente"
+            elif amount is None:
+                why = "ausente_na_fatura"
+            elif amount != j["cost"]:
+                why = "valor_divergente"
+            else:
+                continue
+            changes.append(dict(id=j["id"], motivo=why, interno=j["cost"], externo=amount))
+        changes.extend(dict(id=k, motivo="sem_lancamento", externo=v) for k, v in billed.items())
+        report = dict(
+            mes=s.mes,
+            interno=sum(j["cost"] for j in ledger),
+            externo=sum(s.valores.values()),
+            divergencias=changes,
+        )
+        event(c, *a[:2], "conferencia", mes=s.mes, qtd=len(changes), resumo=digest(report))
+        return report

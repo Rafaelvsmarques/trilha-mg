@@ -1,0 +1,3 @@
+# Prompt reformulado
+
+Construa o Trilha MG como repositório publicável, orientado pelos critérios R01–R40 do estudo. Entregue portal em português, API versionada, identidade institucional configurável, isolamento por órgão, regras de privacidade antes e depois da inferência, revisão humana, auditoria verificável, cotas transacionais e recuperação. Execute inferência real offline sobre exemplos sintéticos e ofereça integração generativa opcional sem exigir segredos no código. Separe resultados medidos de condições que exigem implantação. Inclua testes automatizados, matriz rastreável, CI, instruções de instalação, demonstração e operação. Não publique nem inclua dados pessoais, tokens ou aprovações institucionais.

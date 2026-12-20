@@ -1,0 +1,14 @@
+services:
+  web:
+    build: .
+    environment:
+      TRILHA_DEMO: "1"
+    volumes:
+      - state:/var/lib/trilha
+    ports:
+      - "127.0.0.1:8000:8000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+volumes:
+  state:

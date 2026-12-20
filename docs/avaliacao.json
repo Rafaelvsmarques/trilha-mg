@@ -1,0 +1,27 @@
+[
+  {
+    "modelo": "svm",
+    "corretos": 98,
+    "divergentes": 2,
+    "escape": 0,
+    "divergencias": [
+      {
+        "caso": 3,
+        "esperado": "protocolo",
+        "observado": "sem_base"
+      },
+      {
+        "caso": 8,
+        "esperado": "protocolo",
+        "observado": "sem_base"
+      }
+    ]
+  },
+  {
+    "modelo": "logistica",
+    "corretos": 100,
+    "divergentes": 0,
+    "escape": 0,
+    "divergencias": []
+  }
+]
