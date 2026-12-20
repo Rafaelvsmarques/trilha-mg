@@ -2,9 +2,11 @@
 
 **Governança de IA para atendimento público** · Python 3.12 · FastAPI · SQLite · scikit-learn
 
-[Começar](#instalação-local) · [Ver demonstração](#roteiro-de-demonstração) · [Conferir testes](docs/VALIDACAO.md) · [Explorar os 40 requisitos](docs/REQUISITOS.md) · [Segurança](SECURITY.md)
+[Código da demonstração](scripts/demo.py) · [Começar](#instalação-local) · [Ver demonstração](#roteiro-de-demonstração) · [Conferir testes](docs/VALIDACAO.md) · [Explorar os 40 requisitos](docs/REQUISITOS.md) · [Segurança](SECURITY.md)
 
 O Trilha MG ajuda equipes de atendimento a decidir quando usar IA, quanto gastar e quando pedir revisão humana. Cada órgão pode definir quais modelos ficam disponíveis e quanto pode gastar por mês. O histórico registra o motivo de cada decisão sem guardar o texto original do chamado.
+
+### Três decisões de atendimento
 
 | O que o atendente recebe | O que o Trilha MG faz |
 |---|---|
@@ -52,7 +54,7 @@ python -m pip install -r requirements.txt
 python scripts/demo.py
 ~~~
 
-Abra [127.0.0.1:8000](http://127.0.0.1:8000) e cole o token de **operador** impresso no terminal. Não compartilhe os tokens. O servidor usa apenas a interface local. Os tokens duram uma hora. Para operações de gestão, a simulação de autenticação adicional expira em 15 minutos. Reinicie o inicializador para novas credenciais. O estado permanece em `data/laboratorio`. No Windows, substitua `python` nos exemplos seguintes por `.\.venv\Scripts\python.exe`.
+Abra `http://127.0.0.1:8000` e cole o token de **operador** impresso no terminal. Não compartilhe os tokens. O servidor usa apenas a interface local. Os tokens duram uma hora. Para operações de gestão, a simulação de autenticação adicional expira em 15 minutos. Reinicie o inicializador para novas credenciais. O estado permanece em `data/laboratorio`. No Windows, substitua `python` nos exemplos seguintes por `.\.venv\Scripts\python.exe`.
 
 ## Roteiro de demonstração
 
@@ -106,7 +108,7 @@ python -m trilha.benchmark
 python scripts/load.py --seconds 30
 ~~~
 
-O teste GGUF é opcional e exige `GGUF_PATH`. A documentação interativa fica em [localhost:8000/docs](http://127.0.0.1:8000/docs) e o contrato em [openapi.json](http://127.0.0.1:8000/openapi.json). A interface Swagger usa recursos externos. Use o portal ou o JSON quando estiver offline.
+O teste GGUF é opcional e exige `GGUF_PATH`. A documentação interativa fica em `http://127.0.0.1:8000/docs` e o contrato em `http://127.0.0.1:8000/openapi.json`. A interface Swagger usa recursos externos. Use o portal ou o JSON quando estiver offline.
 
 - [Matriz R01–R40](docs/REQUISITOS.md) e [evidências de execução](docs/VALIDACAO.md)
 - [Configuração e API](docs/CONFIGURACAO.md) · [Operação e continuidade](docs/OPERACAO.md)
