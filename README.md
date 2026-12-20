@@ -1,14 +1,37 @@
 # Trilha MG
 
-**Governança de IA para atendimento público** · Projeto independente de Rafael Marques
+**Governança de IA para atendimento público** · Python 3.12 · FastAPI · SQLite · scikit-learn
 
-Um atendente consulta o andamento de um protocolo. O Trilha MG classifica a intenção, aplica as permissões do órgão, reserva o custo e prepara um rascunho com referência ao catálogo. Se houver CPF ou solicitação de privilégio, a consulta vai para uma pessoa, sem envio ao modelo generativo. O auditor consegue conferir a decisão e o custo sem ler o relato inicial.
+[Começar](#instalação-local) · [Ver demonstração](#roteiro-de-demonstração) · [Conferir testes](docs/VALIDACAO.md) · [Explorar os 40 requisitos](docs/REQUISITOS.md) · [Segurança](SECURITY.md)
 
-![Central de decisões do Trilha MG com classificação local](docs/portal.png)
+O Trilha MG ajuda equipes de atendimento a decidir quando usar IA, quanto gastar e quando pedir revisão humana. Cada órgão pode definir quais modelos ficam disponíveis e quanto pode gastar por mês. O histórico registra o motivo de cada decisão sem guardar o texto original do chamado.
 
-> Laboratório funcional com dados sintéticos. Sem afiliação ou homologação da Prodemge. O catálogo é didático e as tarifas são ilustrativas. Não use dados pessoais ou credenciais reais no modo de demonstração.
+| O que o atendente recebe | O que o Trilha MG faz |
+|---|---|
+| “Como acompanhar meu protocolo?” | Identifica a intenção, reserva o custo e prepara um rascunho com referência ao catálogo. |
+| “Corrigir cadastro com CPF 000.000.000-00” | Encaminha o caso a um revisor, sem chamar o gerador nem debitar o saldo. |
+| Uma consulta acima do limite do órgão | Bloqueia a tentativa e registra o motivo para auditoria. |
 
-## Começar em três passos
+![Painel do operador com saldo do órgão, seleção de modelo e rascunho de orientação](docs/portal.png)
+
+> **Projeto independente em fase de laboratório.** Use dados sintéticos. O catálogo é didático e as tarifas são ilustrativas. O projeto não tem vínculo ou homologação da Prodemge.
+
+## Evidências do laboratório
+
+- **48 testes passaram** com o Qwen local instalado. A instalação básica executa 47 e pula o teste opcional do modelo.
+- **200 pedidos pela API** avaliaram dois classificadores sobre os mesmos 100 casos sintéticos. Todos os 120 pedidos de risco foram encaminhados para revisão sem cobrança.
+- **17.980 consultas em 15 minutos** com 20 clientes e classificação local. O percentil 95 foi de 289,77 ms, sem erros técnicos nessa execução.
+
+A medição de carga cobre a classificação local. Para entender as condições do ensaio e as limitações dos resultados, consulte o [relatório de validação](docs/VALIDACAO.md).
+
+## Instalação local
+
+A demonstração básica funciona sem chave de API. Clone o repositório ou extraia o ZIP e abra o terminal na pasta do projeto.
+
+~~~bash
+git clone https://github.com/Rafaelvsmarques/trilha-mg.git
+cd trilha-mg
+~~~
 
 Requer Python 3.12 de 64 bits. Execute na pasta que contém este README.
 
@@ -109,17 +132,8 @@ flowchart TD
 
 A API aplica o isolamento na aplicação e usa SQLite em modo WAL em disco local. O modelo de implantação inicial é uma instância. Uma instalação multi-inquilino com dados reais requer revisão de isolamento e migração para infraestrutura com controles independentes, além das validações em aberto na matriz.
 
-## Publicar no GitHub
+## Autoria e contribuições
 
-Crie um repositório vazio. O pacote de fontes foi preparado sem credenciais, bancos, modelos e dados pessoais do currículo. Confira o conteúdo antes de publicar. Troque o endereço se usar outra conta.
+Desenvolvido por [Rafael Marques](https://github.com/Rafaelvsmarques) · [Portfólio](https://rafaelvsmarques.github.io/)
 
-~~~bash
-git init -b main
-git add .
-git status --short
-git commit -m "Trilha MG: governança de IA para atendimento público"
-git remote add origin https://github.com/Rafaelvsmarques/trilha-mg.git
-git push -u origin main
-~~~
-
-A publicação do código não hospeda o servidor. GitHub Pages não executa a API. Nenhuma licença de redistribuição do código foi escolhida em nome do autor.
+Ao relatar um erro, informe a versão do Python, o sistema operacional, os passos de reprodução com dados fictícios e o comportamento esperado. Para questões de segurança, siga o [procedimento de comunicação privada](SECURITY.md).
