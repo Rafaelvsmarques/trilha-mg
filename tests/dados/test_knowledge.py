@@ -86,3 +86,43 @@ def test_deleted_id_cannot_be_reused_and_capacity_is_bounded(db, monkeypatch):
 def test_search_ignores_punctuation(db):
     k.put(db, "A", "doc", 0, "Procedimento", "Consulte o portal.", ["a"])
     assert k.search(db, "A", "a", "portal?")[0]["id"] == "doc"
+
+
+def test_portability_tenant_whitelist_and_limit(db, monkeypatch):
+    from trilha.modulos import portabilidade as p
+
+    populate(db)
+    db.executescript(
+        """alter table orgs add column cap integer default 100;
+        alter table orgs add column version integer default 1;
+        alter table orgs add column ceiling integer default 100;
+        create table routes(org,name,model,region,expires,price,enabled,secret);
+        insert into routes values('A','svm','test','local',100,1,1,'SECRET_MARKER');
+        insert into routes values('B','private-route','test','local',100,1,1,'other');
+        create table jobs(org,id,route,model,policy,month,status,reason,created,hold,cost,price,units,revision,answer,fingerprint);
+        insert into jobs values('A','request-a','svm','test',1,'month','rascunho','ok',1,0,1,1,1,1,'PRIVATE_ANSWER','PRIVATE_FP');
+        insert into jobs values('B','request-b','svm','test',1,'month','rascunho','ok',1,0,1,1,1,1,'other','other');
+        create table events(id,org,body);
+        insert into events values(1,'A','{"action":"consulta","utc":1,"other":"PRIVATE_EVENT"}');
+        insert into events values(2,'B','{"action":"other-tenant","utc":1}');"""
+    )
+    result = p.export_tenant(db, "A", "a")
+    assert p.verify_tenant(result)
+    assert result["manifest"]["counts"]["jobs"] == 1
+    for marker in (
+        "SECRET_MARKER",
+        "PRIVATE_ANSWER",
+        "PRIVATE_FP",
+        "PRIVATE_EVENT",
+        "request-b",
+        "private-route",
+        "other-tenant",
+        "exclusivo",
+    ):
+        assert marker not in str(result)
+    result["data"]["routes"][0]["price"] = 999
+    assert not p.verify_tenant(result)
+    monkeypatch.setattr(p, "MAX_RECORDS", 0)
+    with pytest.raises(k.KnowledgeError) as limited:
+        p.export_tenant(db, "A", "a")
+    assert limited.value.status == 429
