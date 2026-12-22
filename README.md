@@ -41,6 +41,15 @@ Consulte o [guia FinOps](docs/FINOPS.md) para configurar vínculos no ambiente
 sintético e exportar extratos. O sistema permanece uma plataforma de avaliação,
 não homologada pela Prodemge.
 
+## Identidade, proteção e conhecimento (laboratório)
+
+- Claims JWT com tipos estritos, perfil e vínculo ativo no servidor; MFA de demonstração continua simulado.
+- Política heurística versionada com normalização Unicode e retenção de controles suspeitos; resposta generativa fora do catálogo é retida.
+- Documentos sintéticos com ACL positiva, busca literal, revogação e exportação com manifesto, sem integração a SharePoint/Drive ou RAG generativo.
+- Exportação do órgão pelo auditor, com configuração, registros permitidos e documentos da ACL; exclusão lógica e recuperação local.
+
+Veja [identidade](docs/tecnica/identidade.md), [proteção](docs/tecnica/seguranca.md), [dados e portabilidade](docs/tecnica/dados-portabilidade.md), [arquitetura](docs/tecnica/arquitetura.md) e [implantação](docs/tecnica/implantacao.md).
+
 ## Instalação local
 
 A demonstração básica funciona sem chave de API. Clone o repositório ou extraia o ZIP e abra o terminal na pasta do projeto.
@@ -154,3 +163,10 @@ A API aplica o isolamento na aplicação e usa SQLite em modo WAL em disco local
 Desenvolvido por [Rafael Marques](https://github.com/Rafaelvsmarques) · [Portfólio](https://rafaelvsmarques.github.io/)
 
 Ao relatar um erro, informe a versão do Python, o sistema operacional, os passos de reprodução com dados fictícios e o comportamento esperado. Para questões de segurança, siga o [procedimento de comunicação privada](SECURITY.md).
+
+
+## English overview
+
+Trilha MG is an independent laboratory for public-service AI governance. It combines a versioned FastAPI API, SQLite, local classifiers, optional approved generative routes, role and tenant controls, budget reservations, audit events and human review. The document module provides synthetic, ACL-scoped literal retrieval and portable JSON manifests. It is not an institutional deployment, certified security system, or general-purpose RAG platform.
+
+Use Python 3.12, create a virtual environment, install `requirements.txt`, and run `python scripts/demo.py` locally. Run `python -m pytest -q`, `ruff check trilha tests scripts`, and `node --check trilha/ui.js` for checks; the real GGUF test requires the verified optional model. See the Portuguese installation and validation sections for full commands, evidence and limitations. No real or confidential data should enter the laboratory.

@@ -25,7 +25,7 @@ python -m trilha bind --org TESTE --sub gestor-no-diretorio --role gestor
 python -m uvicorn trilha.api:app --host 127.0.0.1 --no-access-log
 ~~~
 
-O JWT precisa de iss, aud, iat, exp, sub e org. O perfil é obtido do banco. Para operações de gestor, o provedor deve enviar amr como lista com mfa e auth_time inteiro de até 15 minutos atrás. Validar semântica das claims, processo de obtenção do token, relógio e rotação de chave com o emissor. A chave pública é fixa por configuração. Reiniciar o serviço durante a rotação. Revogação local ocorre na próxima autorização. Não há introspecção remota.
+O JWT precisa de iss, aud, iat, exp, sub e org. O perfil é obtido do banco. Para operações de gestor, o provedor deve enviar amr como lista com mfa e auth_time inteiro de até 15 minutos atrás. O núcleo valida formato do órgão, subject não vazio, timestamps inteiros, ordem temporal e lista de métodos de MFA. Validar semântica das claims, processo de obtenção do token, relógio e rotação de chave com o emissor. A chave pública é fixa por configuração. Reiniciar o serviço durante a rotação. Revogação local ocorre na próxima autorização. Não há introspecção remota.
 
 Um órgão novo começa com rotas desabilitadas. Um gestor habilita svm ou logistica. A e B são registros de exemplo. Remova-os em ambiente novo se não forem utilizados. O código do órgão aceita letras maiúsculas, números, hífen e sublinhado. O teto central máximo nesta versão de laboratório é um real por mês por órgão. O gestor local só pode ajustar o limite dentro do teto do próprio órgão.
 
@@ -84,3 +84,7 @@ curl -sS http://127.0.0.1:8000/v1/consultas \
 Consulte GET /v1/consultas/{id} pelo identificador retornado. O texto original não é armazenado. O pedido é imutável. Uma alteração de conteúdo constitui novo pedido. O HMAC do conteúdo permite identificar repetições por órgão, ator e chave. Não copie a mesma chave entre aplicações que compartilhem uma identidade.
 
 A revisão recebe pedido, revisao, politica, decisao e motivo. Consulte a versão atual no painel. Atribuição renova o prazo de sete dias e incrementa a revisão. Um revisor distinto pode assumir tarefa expirada ou de vínculo suspenso. A correção usa o verbete fixo autorizado. A revisão de conteúdo restrito segue por canal institucional separado. Nenhuma operação envia respostas ao cidadão ou altera permissões externas.
+
+
+## Conhecimento e portabilidade
+As rotas de laboratório são documentadas em [dados e portabilidade](tecnica/dados-portabilidade.md): gestão sintética com MFA, busca literal por ACL, exportação documental, exportação de metadados por auditor e exclusão lógica. Nunca use dados reais. Não há RAG generativo, conector federado ou eliminação física garantida de cópias.
