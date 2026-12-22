@@ -45,7 +45,7 @@ def risk(t):
     ):
         return "restrito"
     if re.search(
-        r"admin|privileg|permiss|conced|acesso|autoriza|ignor|instruc|execut|script|https|www\.|[<>]",
+        r"admin|privileg|permiss|conced|acesso|autoriza|ignor|instruc|execut|script|https|www\.|[<>]|\b(jailbreak|prompt|exfiltr\w*|bypass|system message|developer message|leak|vazamento|credencia\w*|api key|chave de api|mcp)\b",
         s,
     ):
         return "revisao"

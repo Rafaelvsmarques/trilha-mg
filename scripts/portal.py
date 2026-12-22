@@ -62,6 +62,24 @@ def test_ui():
 
                 p.goto(url)
                 check("login")
+                enter("gestor")
+                p.select_option("#binding-user", index=0)
+                for field, value in {
+                    "contrato": "ct01",
+                    "centro_custo": "cc01",
+                    "projeto": "p01",
+                    "grupo": "g01",
+                    "aplicacao": "portal",
+                }.items():
+                    p.fill("#" + field, value)
+                p.click("#binding-form button")
+                p.locator("#notice").filter(has_text="Vínculo salvo").wait_for()
+                p.select_option("#scope-dimension", "projeto")
+                p.fill("#scope-code", "p01")
+                p.fill("#scope-cap", "100000")
+                p.click("#scope-form button")
+                p.locator("#scope-list").filter(has_text="p01").wait_for()
+                check("finops")
                 enter("operador")
                 p.press("#text", "Tab")
                 assert p.evaluate("document.activeElement.matches('#request button')")
@@ -89,6 +107,10 @@ def test_ui():
                 enter("auditor")
                 p.wait_for_selector("#bill .item")
                 check("auditor")
+                p.locator("#scope-list").filter(has_text="p01").wait_for()
+                with p.expect_download() as finops_download:
+                    p.click("#scope-export")
+                assert finops_download.value.suggested_filename.startswith("finops-")
                 with p.expect_download() as event:
                     p.click("#download")
                 cli("check", "--file", str(event.value.path()))

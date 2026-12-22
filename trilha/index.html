@@ -1,19 +1,18 @@
 <!doctype html>
 <html lang="pt-BR">
+  <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Trilha MG • Central de IA</title
   ><link rel="stylesheet" href="/ui.css" />
   <header>
     <div>
-      <b>▲　Trilha MG</b><span id="identity">Ambiente de avaliação</span>
+      <a href="/" class="wordmark"><span class="brand-mark" aria-hidden="true">↗</span><span>Trilha <strong>MG</strong></span></a><span id="identity">Ambiente de avaliação</span>
     </div>
   </header>
-  <main>
-    <p class="tag">GOVERNANÇA DE IA　 /　 ATENDIMENTO</p>
-    <h1>Central de decisões</h1>
-    <p>Somente casos fictícios. Toda orientação exige conferência humana.</p>
-    <form id="login">
+  <main id="main">
+    <div class="intro"><div><h1 id="page-title">Central de governança de IA</h1><p>Ambiente de laboratório. Utilize somente dados sintéticos.</p></div><span class="environment">Laboratório independente</span></div>
+    <form id="login"><h2>Acesso ao console</h2>
       <label
         >Token de acesso<input
           id="token"
@@ -28,6 +27,13 @@
         <strong id="balance"></strong><button id="refresh">Atualizar</button
         ><button id="exit">Sair</button>
       </div>
+      <div class="metrics" aria-label="Resumo de consumo">
+        <article><span>Orçamento mensal</span><output id="budget-value">—</output><small>Limite do órgão</small></article>
+        <article><span>Consumo e reservas</span><output id="spent-value">—</output><small>Tarifas demonstrativas</small></article>
+        <article><span>Saldo disponível</span><output id="available-value">—</output><small id="budget-status">Aguardando dados</small></article>
+        <article><span>Modelos autorizados</span><output id="model-value">—</output><small>Catálogo do órgão</small></article>
+      </div>
+      <div class="usage-strip"><label for="budget-meter">Utilização do orçamento</label><progress id="budget-meter" max="100" value="0"></progress><output id="budget-percent">0%</output></div>
       <section id="operador" hidden>
         <form id="request">
           <h2>Nova consulta</h2>
@@ -89,11 +95,43 @@ Como acompanhar meu protocolo?</textarea
         </article>
       </section>
       <article hidden id="finance">
-        <h2>Fatura do mês</h2>
+        <h2>Fatura do mês</h2><p class="muted">Valores de laboratório; consulte o extrato real do provedor antes de faturar.</p>
         <div id="bill"></div>
       </article>
+      <section id="finops" hidden>
+        <article class="wide">
+          <h2>Cotas de consumo por dimensão</h2>
+          <p class="muted">Valores mensais. Prevalece a cota mais restritiva; atribuições são feitas pelo gestor antes do primeiro consumo do mês.</p>
+          <div id="scope-list" aria-live="polite"></div>
+          <button id="scope-export">Exportar extrato (JSON)</button>
+        </article>
+        <form id="scope-form" hidden>
+          <h2>Definir cota</h2>
+          <label>Dimensão<select id="scope-dimension">
+            <option value="usuario">Usuário</option><option value="modelo">Modelo</option>
+            <option value="contrato">Contrato</option><option value="centro_custo">Centro de custo</option>
+            <option value="projeto">Projeto</option><option value="grupo">Grupo</option><option value="aplicacao">Aplicação</option>
+          </select></label>
+          <label>Identificador<input id="scope-code" required maxlength="64"  /></label>
+          <label>Cota em microrreais<input id="scope-cap" type="number" required min="1" max="1000000" /></label>
+          <button>Salvar cota</button>
+        </form>
+        <form id="binding-form" hidden>
+          <h2>Vincular operador</h2>
+          <label>Operador<select id="binding-user" required></select></label>
+          <div class="fields">
+            <label>Contrato<input id="contrato" required maxlength="64" /></label>
+            <label>Centro de custo<input id="centro_custo" required maxlength="64" /></label>
+            <label>Projeto<input id="projeto" required maxlength="64" /></label>
+            <label>Grupo<input id="grupo" required maxlength="64" /></label>
+            <label>Aplicação<input id="aplicacao" required maxlength="64" /></label>
+          </div>
+          <button>Vincular</button>
+        </form>
+      </section>
     </div>
-    <footer>Trilha MG　 /　 Projeto independente • Rafael Marques</footer>
+    <footer>Trilha MG · Projeto independente de Rafael Marques</footer>
   </main>
   <script src="/ui.js"></script>
+  </body>
 </html>

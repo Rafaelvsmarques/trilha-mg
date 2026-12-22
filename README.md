@@ -26,6 +26,15 @@ O Trilha MG ajuda equipes de atendimento a decidir quando usar IA, quanto gastar
 
 A medição de carga cobre a classificação local. Para entender as condições do ensaio e as limitações dos resultados, consulte o [relatório de validação](docs/VALIDACAO.md).
 
+## FinOps e console experimental
+
+A branch de evolução adiciona cotas complementares por usuário, modelo,
+contrato, centro de custo, projeto, grupo e aplicação. O console apresenta
+limite, gasto, reservas, saldo e modelos autorizados com valores de laboratório.
+Consulte o [guia FinOps](docs/FINOPS.md) para configurar vínculos no ambiente
+sintético e exportar extratos. O sistema permanece uma plataforma de avaliação,
+não homologada pela Prodemge.
+
 ## Instalação local
 
 A demonstração básica funciona sem chave de API. Clone o repositório ou extraia o ZIP e abra o terminal na pasta do projeto.

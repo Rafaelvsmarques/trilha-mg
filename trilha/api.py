@@ -1,4 +1,5 @@
 from pathlib import Path
+from time import monotonic
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
@@ -7,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import ai
+from . import ai, finops
 from .auth import allow, demo, identity, require
 from .store import db, digest, event, now, one, period, rows, verify
 
@@ -218,6 +219,8 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
         x = org(c, o)
         require(x and x["version"] > 0)
         dest = next((d for d in catalog(c, o) if d["name"] == q.rota), None)
+        finops.ensure(c)
+        dimensions = finops.scopes(c, o, u, q.rota)
         status = "reservado"
         reason = "permitido"
         hold = 0
@@ -232,10 +235,16 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
             price = dest["price"]
             hold = price * (1024 if q.rota in ("openai", "ollama", "gguf") else 1)
             before = used(c, o, m)
+            denied, alerts = finops.assess(c, o, m, dimensions, hold)
             if before + hold > x["cap"]:
                 status, reason, hold = "limite", "saldo", 0
+            elif denied:
+                status, reason, hold = "limite", "cota_dimensional", 0
+                event(c, o, u, "cota_negada", escopos=denied, mes=m, pedido=i)
             else:
-                for threshold in [80, 100]:
+                for alert in alerts:
+                    event(c, o, u, "alerta_dimensional", mes=m, pedido=i, **alert)
+                for threshold in [50, 80, 90, 100]:
                     if before * 100 < x["cap"] * threshold <= (before + hold) * 100:
                         event(c, o, u, "alerta", percentual=threshold, mes=m)
         c.execute(
@@ -258,10 +267,23 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
                 price,
             ),
         )
+        finops.snapshot(c, o, i, dimensions)
         j = find(c, o, i)
         record(c, j, "entrada")
+        event(
+            c,
+            o,
+            u,
+            "finops_rateio",
+            pedido=i,
+            dimensoes=dimensions,
+            mes=m,
+            reserva=hold,
+            regiao=dest["region"] if dest else None,
+        )
         if not hold:
             return show(j)
+    inference_start = monotonic()
     try:
         answer, units = ai.infer(q.rota, topic, j["model"])
         if type(units) is not int or not 0 < units * price <= hold or not isinstance(answer, str):
@@ -274,6 +296,21 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
             )
             j = find(c, o, i)
             record(c, j, "falha")
+            event(
+                c,
+                o,
+                u,
+                "inferencia",
+                pedido=i,
+                rota=q.rota,
+                modelo=j["model"],
+                regiao_configurada=dest["region"],
+                politica=j["policy"],
+                latencia_ms=round((monotonic() - inference_start) * 1000, 3),
+                unidade="token" if q.rota not in ("svm", "logistica") else "classificacao",
+                unidades=None,
+                resultado="incerto",
+            )
             return show(j)
     with db() as c:
         j = find(c, o, i)
@@ -294,6 +331,21 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
         )
         j = find(c, o, i)
         record(c, j, "liquidacao")
+        event(
+            c,
+            o,
+            u,
+            "inferencia",
+            pedido=i,
+            rota=q.rota,
+            modelo=j["model"],
+            regiao_configurada=dest["region"],
+            politica=j["policy"],
+            latencia_ms=round((monotonic() - inference_start) * 1000, 3),
+            unidade="token" if q.rota not in ("svm", "logistica") else "classificacao",
+            unidades=units,
+            resultado=status,
+        )
         return show(j)
 
 
@@ -536,3 +588,152 @@ def statement(s: Statement, a: Actor):
         )
         event(c, *a[:2], "conferencia", mes=s.mes, qtd=len(changes), resumo=digest(report))
         return report
+
+
+# Controles de FinOps administrados apenas no próprio órgão e com MFA de gestor.
+class ScopeLimit(Input):
+    dimension: Literal[
+        "usuario", "modelo", "contrato", "centro_custo", "projeto", "grupo", "aplicacao"
+    ]
+    scope: str = Field(pattern=r"^[a-zA-Z0-9._-]{1,64}$")
+    cap: int = Field(strict=True, gt=0, le=MAX)
+
+
+class Binding(Input):
+    contrato: str = Field(pattern=r"^[a-zA-Z0-9._-]{1,64}$")
+    centro_custo: str = Field(pattern=r"^[a-zA-Z0-9._-]{1,64}$")
+    projeto: str = Field(pattern=r"^[a-zA-Z0-9._-]{1,64}$")
+    grupo: str = Field(pattern=r"^[a-zA-Z0-9._-]{1,64}$")
+    aplicacao: str = Field(pattern=r"^[a-zA-Z0-9._-]{1,64}$")
+
+
+@app.put("/v1/finops/vinculos/{user}")
+def finops_binding(user: str, binding: Binding, a: Actor):
+    allow(a, "gestor")
+    o, u = a[:2]
+    with db() as c:
+        finops.ensure(c)
+        require(
+            one(
+                c,
+                "select user from users where org=? and user=? and active and role='operador'",
+                o,
+                user,
+            ),
+            404,
+        )
+        # Impede troca de classificação contábil após consumo/reserva no mesmo mês.
+        require(not finops.usage(c, o, period(), "usuario", user), 409)
+        for dimension, scope in binding.model_dump().items():
+            c.execute(
+                """insert into finops_bindings values(?,?,?,?)
+                on conflict(org,actor,dimension) do update set scope=excluded.scope""",
+                (o, user, dimension, scope),
+            )
+        event(c, o, u, "finops_vinculo", alvo=user, dimensoes=binding.model_dump())
+    return {"ok": True}
+
+
+@app.put("/v1/finops/cotas")
+def finops_limit(limit: ScopeLimit, a: Actor):
+    allow(a, "gestor")
+    o, u = a[:2]
+    with db() as c:
+        finops.ensure(c)
+        if limit.dimension == "usuario":
+            require(
+                one(c, "select user from users where org=? and user=? and active", o, limit.scope),
+                404,
+            )
+        elif limit.dimension == "modelo":
+            require(one(c, "select name from routes where org=? and name=?", o, limit.scope), 404)
+        else:
+            require(
+                one(
+                    c,
+                    "select scope from finops_bindings where org=? and dimension=? and scope=?",
+                    o,
+                    limit.dimension,
+                    limit.scope,
+                ),
+                404,
+            )
+        require(limit.cap <= org(c, o)["ceiling"], 409)
+        require(finops.usage(c, o, period(), limit.dimension, limit.scope) <= limit.cap, 409)
+        c.execute(
+            """insert into finops_limits values(?,?,?,?)
+            on conflict(org,dimension,scope) do update set cap=excluded.cap""",
+            (o, limit.dimension, limit.scope, limit.cap),
+        )
+        event(c, o, u, "finops_cota", **limit.model_dump())
+    return {"ok": True}
+
+
+@app.get("/v1/finops")
+def finops_panel(a: Actor):
+    allow(a, "gestor", "auditor")
+    o, u = a[:2]
+    with db() as c:
+        finops.ensure(c)
+        return {
+            "mes": period(),
+            "cotas": finops.overview(c, o, period()),
+            "vinculos": rows(
+                c,
+                "select actor,dimension,scope from finops_bindings where org=? order by actor,dimension",
+                o,
+            ),
+        }
+
+
+@app.get("/v1/finops/extrato")
+def finops_ledger(a: Actor, mes: str, apos: str = ""):
+    """Exportação filtrada por órgão. Cursor por UUID e valores em microrreais."""
+    allow(a, "gestor", "auditor")
+    require(
+        len(mes) == 7
+        and mes[:4].isdigit()
+        and mes[4] == "-"
+        and mes[5:].isdigit()
+        and 1 <= int(mes[5:]) <= 12,
+        422,
+    )
+    require(len(apos) <= 36, 422)
+    o, u = a[:2]
+    with db() as c:
+        finops.ensure(c)
+        ledger = rows(
+            c,
+            """select id,actor,route,model,month,price,units,cost,hold,status
+            from jobs where org=? and month=? and id>? order by id limit 201""",
+            o,
+            mes,
+            apos,
+        )
+        more = len(ledger) > 200
+        ledger = ledger[:200]
+        for job in ledger:
+            job["dimensoes"] = {
+                "usuario": job["actor"],
+                "modelo": job["route"],
+                **{
+                    r["dimension"]: r["scope"]
+                    for r in rows(
+                        c,
+                        "select dimension,scope from finops_job_scopes where org=? and job=?",
+                        o,
+                        job["id"],
+                    )
+                },
+            }
+            job["tarifa"] = "ilustrativa" if demo() else "configurada"
+        result = dict(
+            org=o,
+            mes=mes,
+            moeda="BRL",
+            unidade="microrreal",
+            registros=ledger,
+            proximo=ledger[-1]["id"] if more else None,
+        )
+        event(c, o, u, "finops_exportacao", mes=mes, registros=len(ledger), resumo=digest(result))
+        return result

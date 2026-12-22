@@ -56,7 +56,20 @@ async function refresh() {
   const r = panel.perfil;
   el("portal").hidden = false;
   el("login").hidden = true;
-  el(r).hidden = false;
+  for (const role of ["operador", "revisor", "gestor", "auditor"]) el(role).hidden = role !== r;
+  const titles = {operador:"Central de decisões", revisor:"Fila de revisão", gestor:"Gestão e FinOps", auditor:"Auditoria e evidências"};
+  el("page-title").textContent = titles[r];
+  el("budget-value").textContent = money(panel.cap);
+  el("spent-value").textContent = money(panel.consumo);
+  el("available-value").textContent = money(Math.max(0, panel.cap - panel.consumo));
+  el("model-value").textContent = panel.rotas.length;
+  const percent = panel.cap ? Math.round(100 * panel.consumo / panel.cap) : 0;
+  el("budget-meter").value = Math.min(percent,100);
+  el("budget-percent").textContent = percent + "%";
+  el("budget-status").textContent = panel.alerta ? "Alerta de " + panel.alerta + "%" : "Dentro do limite";
+  el("finops").hidden = !["gestor", "auditor"].includes(r);
+  el("scope-form").hidden = r !== "gestor";
+  el("binding-form").hidden = r !== "gestor";
   el("identity").textContent =
     (panel.demo ? "Laboratório • " : "") + "Órgão " + panel.org + " / " + r;
   el("balance").textContent =
@@ -115,7 +128,11 @@ async function refresh() {
     el("cap").value = panel.cap;
     el("models").value = panel.rotas.map((d) => d.name).join(",");
     el("members").textContent = "";
-    for (const m of await api("vinculos")) {
+    const members = await api("vinculos");
+    const selectedUser = el("binding-user").value;
+    el("binding-user").replaceChildren(...members.filter(m => m.role === "operador" && m.active).map(m => new Option(m.user,m.user)));
+    if ([...el("binding-user").options].some(o => o.value === selectedUser)) el("binding-user").value = selectedUser;
+    for (const m of members) {
       const update = async (action) => {
         await api("vinculos/" + m.user + "/" + action, "PUT");
         await refresh();
@@ -141,6 +158,12 @@ async function refresh() {
   }
   if (["gestor", "auditor"].includes(r)) {
     el("finance").hidden = false;
+    const budget = await api("finops");
+    el("scope-list").replaceChildren();
+    if (!budget.cotas.length) el("scope-list").textContent = "Nenhuma cota complementar definida.";
+    for (const quota of budget.cotas) {
+      item("scope-list", quota.dimension + " · " + quota.scope + "\n" + money(quota.consumo) + " de " + money(quota.cap) + " · saldo " + money(quota.saldo));
+    }
     el("bill").textContent = "";
     for (const f of await api("faturas/" + panel.mes))
       item(
@@ -231,4 +254,33 @@ el("download").onclick = run(async () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
     after = data.eventos.length === 200 ? data.eventos.at(-1).id : 0;
   } while (after);
+});
+
+el("scope-form").onsubmit = run(async () => {
+  await api("finops/cotas", "PUT", {dimension: el("scope-dimension").value,
+    scope: el("scope-code").value, cap: Number(el("scope-cap").value)});
+  await refresh();
+  el("notice").textContent = "Cota salva.";
+});
+el("binding-form").onsubmit = run(async () => {
+  const dimensions = ["contrato", "centro_custo", "projeto", "grupo", "aplicacao"];
+  await api("finops/vinculos/" + encodeURIComponent(el("binding-user").value), "PUT",
+    Object.fromEntries(dimensions.map(d => [d, el(d).value])));
+  await refresh();
+  el("notice").textContent = "Vínculo salvo.";
+});
+
+el("scope-export").onclick = run(async () => {
+  let after = "", records = [];
+  do {
+    const data = await api("finops/extrato?mes=" + encodeURIComponent(panel.mes) + "&apos=" + encodeURIComponent(after));
+    records.push(...data.registros);
+    after = data.proximo;
+  } while (after);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({org: panel.org, mes: panel.mes, moeda: "BRL", unidade: "microrreal", registros: records}, null, 2)], {type:"application/json"}));
+  a.download = "finops-" + panel.mes + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  el("notice").textContent = "Extrato preparado para download.";
 });

@@ -10,6 +10,7 @@ from pathlib import Path
 import jwt
 
 from .auth import demo
+from .finops import ensure as ensure_finops
 from .store import ROOT, create_org, db, digest, event, init, now, one, uid, verify
 
 p = argparse.ArgumentParser()
@@ -137,10 +138,20 @@ else:
         elif a.cmd == "close":
             check(one(c, "select active from orgs where org=?", o).get("active") and verify(c, o))
             check(not one(c, "select id from jobs where org=? and hold>0", o))
+            ensure_finops(c)
             totals = {
                 table: one(c, f"select count(*) as n from {table} where org=?", o)["n"]
-                for table in ["users", "jobs", "routes"]
+                for table in [
+                    "users",
+                    "jobs",
+                    "routes",
+                    "finops_bindings",
+                    "finops_limits",
+                    "finops_job_scopes",
+                ]
             }
+            for table in ("finops_bindings", "finops_limits", "finops_job_scopes"):
+                c.execute(f"delete from {table} where org=?", (o,))
             c.execute("delete from users where org=?", (o,))
             c.execute("delete from jobs where org=?", (o,))
             c.execute("delete from routes where org=?", (o,))
