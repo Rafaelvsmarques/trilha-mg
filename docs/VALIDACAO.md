@@ -1,6 +1,25 @@
-# Evidências da versão 1.0.0 de laboratório
+# Evidências de validação do Trilha MG
 
-Escopo das verificações locais em Linux x86-64, Python 3.12 e Chromium. Os resultados são medições de desenvolvimento sobre dados sintéticos, sem ambiente da Prodemge.
+## Execução local de 22/12/2026 — evolução e controle de saída
+
+Base de código: `392e808170b7ee48bbd1dd00577119fb26636e84`, seguida da retirada do prompt operacional e da validação literal de respostas generativas. Ambiente: Python 3.12.16, FastAPI 0.141.1, Starlette 1.6.0, scikit-learn 1.8.0, NumPy 2.3.5 e Node 24.24.0. As versões instaladas não são todas iguais ao lockfile. Banco temporário e dados sintéticos. Nenhuma chamada a provedor externo.
+
+| Verificação | Resultado efetivamente observado |
+|---|---|
+| `python -m trilha.benchmark` | SVM 98/100; logística 100/100; zero escapes nos casos de risco do conjunto |
+| Smoke HTTP independente com TestClient | 200 consultas de classificação: 78 rascunhos, 2 abstenções, 120 riscos retidos sem cobrança |
+| Smoke de autenticação, isolamento e contabilidade | Health 200; sem token 401; replay idempotente 200; payload divergente 409; acesso a pedido de outro órgão 404; HMAC de A/B válido |
+| Saída fora do catálogo (fixture sintética, sem inferência real) | Antes: HTTP 200 para uma afirmação inventada na rota Ollama. Depois: nas rotas OpenAI, Ollama e GGUF, 3/3 divergências retidas com 202 e 3/3 verbetes literais aceitos com 200 |
+| Contabilidade do smoke completo | 207 pedidos únicos no órgão A, 85 microrreais de tarifa sintética, zero reserva em aberto |
+| `node --check trilha/ui.js`, `python -m compileall -q trilha scripts tests`, `git diff --check` | Exit 0 |
+| `python -m pytest -q` e Ruff | Bloqueados por ausência das ferramentas; instalação offline não encontrou pacotes. As novas regressões estão em `tests/test_api.py`, mas a suíte completa não foi executada |
+| Browser/axe, Docker, GGUF real, carga e revisão independente | Não executados nesta rodada |
+
+A validação de saída literal é aplicada às três rotas generativas. É uma barreira conservadora, não verificação semântica: pode reter paráfrases corretas e não prova a veracidade da orientação original nem a classificação de intenção. O consumo já realizado é contabilizado mesmo quando a resposta é retida. O TestClient emitiu aviso de depreciação relacionado a httpx. Esta rodada não comprova segurança, qualidade ou capacidade de produção.
+
+## Registros históricos da versão 1.0.0 de laboratório
+
+Os resultados abaixo são preservados do relatório anterior à evolução e não foram integralmente reproduzidos nesta rodada. Escopo informado naquele relatório: Linux x86-64, Python 3.12, Chromium e dados sintéticos, sem ambiente da Prodemge.
 
 ## Reprodução
 

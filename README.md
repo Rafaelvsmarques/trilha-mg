@@ -14,21 +14,25 @@ O Trilha MG ajuda equipes de atendimento a decidir quando usar IA, quanto gastar
 | “Corrigir cadastro com CPF 000.000.000-00” | Encaminha o caso a um revisor, sem chamar o gerador nem debitar o saldo. |
 | Uma consulta acima do limite do órgão | Bloqueia a tentativa e registra o motivo para auditoria. |
 
-![Painel do operador com saldo do órgão, seleção de modelo e rascunho de orientação](docs/portal.png)
+![Captura histórica do painel do operador (versão de laboratório anterior)](docs/portal.png)
+
+*Captura histórica; a interface da evolução local não foi revalidada em navegador nesta rodada.*
 
 > **Projeto independente em fase de laboratório.** Use dados sintéticos. O catálogo é didático e as tarifas são ilustrativas. O projeto não tem vínculo ou homologação da Prodemge.
 
 ## Evidências do laboratório
 
-- **48 testes passaram** com o Qwen local instalado. A instalação básica executa 47 e pula o teste opcional do modelo.
-- **200 pedidos pela API** avaliaram dois classificadores sobre os mesmos 100 casos sintéticos. Todos os 120 pedidos de risco foram encaminhados para revisão sem cobrança.
-- **17.980 consultas em 15 minutos** com 20 clientes e classificação local. O percentil 95 foi de 289,77 ms, sem erros técnicos nessa execução.
+**Verificação local de 22/12/2026 (base de evolução):**
+- Benchmark de classificação sintética: SVM 98/100 e regressão logística 100/100, sem escape nos 60 casos de risco por modelo.
+- Smoke HTTP com banco descartável: 200 consultas de classificação, 120 casos de risco encaminhados sem cobrança; idempotência, isolamento entre dois órgãos e cadeia HMAC exercitados.
+- Com respostas simuladas, as três rotas generativas retiveram a mesma afirmação fora do catálogo e aceitaram o verbete literal. Nenhum provedor ou modelo generativo real foi acionado.
+- Pytest completo, Ruff, navegador e carga não foram revalidados nesta rodada. As bibliotecas disponíveis diferem das versões fixadas.
 
-A medição de carga cobre a classificação local. Para entender as condições do ensaio e as limitações dos resultados, consulte o [relatório de validação](docs/VALIDACAO.md).
+O [relatório de validação](docs/VALIDACAO.md) separa essas evidências dos resultados históricos de 47/48 testes e da carga de 17.980 consultas em 900 s, que não foram reproduzidos nesta execução.
 
 ## FinOps e console experimental
 
-A branch de evolução adiciona cotas complementares por usuário, modelo,
+A evolução local adiciona cotas complementares por usuário, modelo,
 contrato, centro de custo, projeto, grupo e aplicação. O console apresenta
 limite, gasto, reservas, saldo e modelos autorizados com valores de laboratório.
 Consulte o [guia FinOps](docs/FINOPS.md) para configurar vínculos no ambiente
@@ -84,7 +88,7 @@ Abra `http://127.0.0.1:8000` e cole o token de **operador** impresso no terminal
 | ollama | API de chat de um Ollama autorizado | Servidor e modelo provisionados |
 | openai | API Chat Completions | Chave, modelo e orçamento autorizados |
 
-Os classificadores são treinados em memória sobre 24 exemplos sintéticos, em quatro intenções. Selecionam orientações existentes. A geração de texto é opcional. Quando habilitada, recebe apenas o verbete selecionado, jamais o texto livre. Toda sugestão depende de conferência humana. Veja [modelos e identidade](docs/CONFIGURACAO.md).
+Os classificadores são treinados em memória sobre 24 exemplos sintéticos, em quatro intenções. Selecionam orientações existentes. A geração de texto é opcional. Quando habilitada, recebe apenas o verbete selecionado, jamais o texto livre. A saída generativa deve reproduzir literalmente o verbete permitido (desconsiderando espaços nas extremidades); divergências são retidas para revisão, inclusive paráfrases legítimas. A validação não garante que o catálogo ou a classificação estejam corretos. Toda sugestão depende de conferência humana. Veja [modelos e identidade](docs/CONFIGURACAO.md).
 
 ### Ativar geração local sem chave
 
