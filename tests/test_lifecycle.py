@@ -63,3 +63,25 @@ def test_org(tmp_path):
         assert c.execute("select sum(enabled) from routes where org='C'").fetchone()[0] == 0
     run_cli(tmp_path, "unbind", "--org", "C", "--sub", "example")
     run_cli(tmp_path, "demo", "--org", "C", "--sub", "example", ok=False)
+
+
+def test_close_and_unbind_remove_knowledge_scope(tmp_path):
+    from trilha.modulos import conhecimento as k
+
+    run_cli(tmp_path, "init")
+    for org in ("A", "B"):
+        run_cli(tmp_path, "demo", "--org", org, "--sub", "fixture")
+    with sqlite3.connect(tmp_path / "app.db") as c:
+        k.ensure(c)
+        for org in ("A", "B"):
+            actor = c.execute("select user from users where org=?", (org,)).fetchone()[0]
+            k.put(c, org, "doc", 0, "Procedimento", "Abra o portal.", [actor])
+    run_cli(tmp_path, "unbind", "--org", "A", "--sub", "fixture")
+    with sqlite3.connect(tmp_path / "app.db") as c:
+        assert c.execute("select count(*) from knowledge_acl where org='A'").fetchone()[0] == 0
+        assert c.execute("select count(*) from knowledge_acl where org='B'").fetchone()[0] == 1
+    run_cli(tmp_path, "close", "--org", "A")
+    with sqlite3.connect(tmp_path / "app.db") as c:
+        for table in ("knowledge_docs", "knowledge_deleted", "knowledge_acl"):
+            assert c.execute(f"select count(*) from {table} where org='A'").fetchone()[0] == 0
+        assert c.execute("select count(*) from knowledge_docs where org='B'").fetchone()[0] == 1

@@ -604,3 +604,23 @@ def test_knowledge_recovery_preserves_acl_and_deleted_ids(tmp_path, monkeypatch)
         with pytest.raises(knowledge.KnowledgeError) as conflict:
             knowledge.put(c, "A", deleted, 0, "Outro", "Abra o catálogo.", [actor])
         assert conflict.value.status == 409
+
+
+def test_member_revocation_removes_document_grant():
+    from trilha.modulos import conhecimento as knowledge
+
+    actor = panel()["ator"]
+    with s.db() as c:
+        knowledge.ensure(c)
+        knowledge.put(c, "A", str(uuid.uuid4()), 0, "Procedimento", "Abra o portal.", [actor])
+    assert (
+        client.put("/v1/vinculos/" + actor + "/revogar", headers=headers("gestor")).status_code
+        == 200
+    )
+    with s.db() as c:
+        assert not s.one(c, "select * from knowledge_acl where org='A' and actor=?", actor)
+        # Nenhuma reativação restaura o grant anterior implicitamente.
+        c.execute("update users set active=1 where org='A' and user=?", (actor,))
+    assert not client.post(
+        "/v1/conhecimento/busca", headers=headers(), json={"consulta": "portal"}
+    ).json()["resultados"]

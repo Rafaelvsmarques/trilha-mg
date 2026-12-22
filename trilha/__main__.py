@@ -11,6 +11,7 @@ import jwt
 
 from .auth import demo
 from .finops import ensure as ensure_finops
+from .modulos.conhecimento import ensure as ensure_knowledge
 from .store import ROOT, create_org, db, digest, event, init, now, one, uid, verify
 
 p = argparse.ArgumentParser()
@@ -77,6 +78,8 @@ else:
             issuer = "demo" if demo() else os.environ["OIDC_ISSUER"]
             user = uid([issuer, a.sub])
             check(c.execute("update users set active=0 where org=? and user=?", (o, user)).rowcount)
+            ensure_knowledge(c)
+            c.execute("delete from knowledge_acl where org=? and actor=?", (o, user))
             event(c, o, "console", "revogar", alvo=user)
         elif a.cmd in ("demo", "bind"):
             local = a.cmd == "demo"
@@ -139,6 +142,7 @@ else:
             check(one(c, "select active from orgs where org=?", o).get("active") and verify(c, o))
             check(not one(c, "select id from jobs where org=? and hold>0", o))
             ensure_finops(c)
+            ensure_knowledge(c)
             totals = {
                 table: one(c, f"select count(*) as n from {table} where org=?", o)["n"]
                 for table in [
@@ -148,9 +152,19 @@ else:
                     "finops_bindings",
                     "finops_limits",
                     "finops_job_scopes",
+                    "knowledge_acl",
+                    "knowledge_docs",
+                    "knowledge_deleted",
                 ]
             }
-            for table in ("finops_bindings", "finops_limits", "finops_job_scopes"):
+            for table in (
+                "finops_bindings",
+                "finops_limits",
+                "finops_job_scopes",
+                "knowledge_acl",
+                "knowledge_docs",
+                "knowledge_deleted",
+            ):
                 c.execute(f"delete from {table} where org=?", (o,))
             c.execute("delete from users where org=?", (o,))
             c.execute("delete from jobs where org=?", (o,))
@@ -158,7 +172,9 @@ else:
             c.execute("update orgs set active=0,version=version+1 where org=?", (o,))
             event(c, o, "console", "encerrado", removidos=totals)
             print(json.dumps({"org": o, "removidos": totals}))
-            print("Vínculos, pedidos e rotas removidos. Auditoria preservada.")
+            print(
+                "Vínculos, pedidos, rotas e conhecimento removidos logicamente. Auditoria preservada."
+            )
         else:
             check(verify(c, o))
             print("ok")

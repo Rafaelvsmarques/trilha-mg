@@ -493,6 +493,9 @@ def member(user: str, decision: Literal["revogar", "confirmar"], a: Actor):
             (int(decision == "confirmar"), now(), o, user),
         )
         require(r.rowcount, 404)
+        if decision == "revogar":
+            knowledge.ensure(c)
+            c.execute("delete from knowledge_acl where org=? and actor=?", (o, user))
         event(c, o, u, decision, alvo=user)
     return {"ok": True}
 
