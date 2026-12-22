@@ -34,6 +34,23 @@ Checkout de código `0b7cf67eb0eaa301cb4496f04c4d815b53190f70` (descrição acim
 
 O navegador fornecido pelo sistema estava incompleto e o download do Playwright foi bloqueado; utilizou-se Chromium empacotado pelo módulo @sparticuz/chromium 158.0.1. O teste de acessibilidade automatizado não demonstra conformidade integral. O aviso de descontinuação TestClient/httpx permanece. O modelo real foi testado quanto ao comportamento seguro (catálogo literal aceito ou saída divergente retida), não quanto à compreensão semântica. O contêiner não foi executado (Docker indisponível), a carga longa de 900 s não foi repetida e revisão independente permanece pendente. Não constituem homologação, capacidade de produção ou SLA.
 
+## Evolução B01 — 22/12/2026
+
+Candidato de código `99975f1`, com identidade estrita, política Unicode 2.0, conhecimento sintético com ACL, portabilidade, revogação e recuperação. Mesmo ambiente de dependências fixadas e modelo GGUF verificado da revalidação anterior.
+
+| Verificação | Resultado local |
+|---|---|
+| `GGUF_PATH=/caminho/modelo.gguf python -m pytest -q` | 125 passed, 1 warning, 13,97 s; nenhum skip |
+| `ruff check trilha tests scripts`; `ruff format --check trilha tests scripts` | Exit 0; 26 arquivos formatados |
+| `pip check`, `node --check trilha/ui.js`, `compileall`, `git diff --check` | Exit 0 |
+| `python -m trilha.benchmark` | SVM 98/100; logística 100/100; zero escapes no conjunto sintético |
+| `scripts/portal.py` com Chromium e axe-core | Exit 0; seis verificações sem violações selecionadas |
+| `scripts/load.py --seconds 30` | Exit 0; 600 consultas, 0 erros, p95 155,55 ms. Carga de classificação local; ambiente com execução concorrente de ensaio longo em checkout isolado |
+| Recuperação e revogação documental | Testes de ACL, escopo, exclusão, manifesto, restore do snapshot e encerramento do órgão aprovados na suíte |
+| Docker, IdP real e revisão independente | Não executados: daemon/CLI Docker, integração institucional e revisor independente não disponíveis |
+
+Os resultados não representam homologação, segurança plena, RAG generativo, conformidade de acessibilidade completa ou garantia de produção. O aviso TestClient/httpx permanece; o volume de exportação é limitado no laboratório. As novas alterações de código foram testadas localmente e documentadas; a carga longa é medida em checkout separado da base anterior, não atribuída a este candidato.
+
 ## Registros históricos da versão 1.0.0 de laboratório
 
 Os resultados abaixo são preservados do relatório anterior à evolução e não foram integralmente reproduzidos nesta rodada. Escopo informado naquele relatório: Linux x86-64, Python 3.12, Chromium e dados sintéticos, sem ambiente da Prodemge.

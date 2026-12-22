@@ -26,9 +26,9 @@ O Trilha MG ajuda equipes de atendimento a decidir quando usar IA, quanto gastar
 - Benchmark de classificação sintética: SVM 98/100 e regressão logística 100/100, sem escape nos 60 casos de risco por modelo.
 - Smoke HTTP com banco descartável: 200 consultas de classificação, 120 casos de risco encaminhados sem cobrança; idempotência, isolamento entre dois órgãos e cadeia HMAC exercitados.
 - Respostas simuladas: as três rotas generativas retiveram a mesma afirmação fora do catálogo e aceitaram o verbete literal.
-- Suíte com as dependências fixadas: **58 testes passaram**, incluindo Qwen GGUF real executado localmente, sem testes pulados. Nenhum provedor externo de inferência foi acionado.
+- Suíte com as dependências fixadas: **125 testes passaram** na evolução B01, incluindo Qwen GGUF real executado localmente, sem testes pulados. Nenhum provedor externo de inferência foi acionado.
 - Ruff, formatação, sintaxe JavaScript e roteiro Chromium com axe-core passaram; as seis telas avaliadas não apresentaram violações nas regras selecionadas.
-- Carga local de 30 segundos: 600 consultas de classificação, zero erros e p95 de 155,49 ms. A execução de 900 s e o contêiner não foram revalidados nesta rodada.
+- Carga local de 30 segundos: 600 consultas de classificação, zero erros e p95 de 155,55 ms no candidato B01. Consulte o relatório para o ensaio longo da base anterior e o contêiner ainda não revalidado.
 
 O [relatório de validação](docs/VALIDACAO.md) separa essas evidências dos resultados históricos de 47/48 testes e da carga de 17.980 consultas em 900 s, que não foram reproduzidos nesta execução.
 
