@@ -1,5 +1,20 @@
 # Evidências de validação do Trilha MG
 
+## Integração da revogação — 22/12/2026
+
+Código verificado: `74f6be147737eab94d900e7581f42dfa56299b1c`. A branch de integração estava um commit à frente de `3ead686`, sem divergência: foi integrada a `main` por fast-forward, sem reescrever histórico. O histórico anterior permanece acessível. As seis novas regressões exercitam revogação, alteração de perfil, desativação de órgão e liquidação durante inferência.
+
+| Verificação | Evidência observada |
+|---|---|
+| [CI de `3ead686`](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51001634462) | 125 aprovados, 1 skip GGUF, 1 aviso; Ruff, JavaScript, portal/axe e build/inicialização Docker com sucesso |
+| [CI do candidato integrado](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51005381591) | 131 aprovados, 1 skip GGUF, 1 aviso (15,45 s); Ruff e formatação, JavaScript, portal/axe, build e inicialização Docker com sucesso |
+| Cópia local dos arquivos textuais do candidato | 50 blobs conferidos pelo SHA Git; compileall e sintaxe JavaScript com exit 0 |
+| Benchmark local | SVM 98/100 e logística 100/100; zero escapes apenas no conjunto sintético |
+| Carga local de classificação (30 s) | 600 consultas, zero erros técnicos, p95 112,71 ms; exit 0; Python 3.12 com dependências disponíveis, não idênticas ao lockfile |
+| Carga 900 s | Evidência recuperada da base anterior `e71aaa2`: 17.978 consultas, zero erros, p95 230,52 ms. Não atribuir à revisão integrada. A workflow de carga separada permite aferir 900 s na versão atual; conferir o resultado na aba Actions antes de declarar aprovação. |
+
+O teste GGUF real com 126 aprovados é registro local histórico de `3ead686`, não resultado do candidato integrado. As execuções de CI não demonstram TLS, IdP/MFA institucional, RAG externo, auditoria independente, conformidade LGPD integral, acessibilidade completa ou capacidade em produção. Testes locais com pytest/Ruff e GGUF real não foram repetidos nesta rodada (ferramentas/modelo não provisionados); logs remotos conferidos. A validação de integração não autoriza implantação institucional.
+
 ## Execução local de 22/12/2026 — evolução e controle de saída
 
 Base de código: `392e808170b7ee48bbd1dd00577119fb26636e84`, seguida da retirada do prompt operacional e da validação literal de respostas generativas. Ambiente: Python 3.12.16, FastAPI 0.141.1, Starlette 1.6.0, scikit-learn 1.8.0, NumPy 2.3.5 e Node 24.24.0. As versões instaladas não são todas iguais ao lockfile. Banco temporário e dados sintéticos. Nenhuma chamada a provedor externo.

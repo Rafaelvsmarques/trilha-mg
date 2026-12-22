@@ -1,0 +1,36 @@
+name: Carga R37 (900 s)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/carga-r37.yml'
+permissions:
+  contents: read
+concurrency:
+  group: carga-r37-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  carga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Ensaio sintético em banco descartável
+        shell: bash
+        run: |
+          set -o pipefail
+          python scripts/load.py --seconds 900 | tee carga-r37.jsonl
+      - name: Preservar resultado da carga
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: carga-r37-${{ github.sha }}
+          path: carga-r37.jsonl
+          if-no-files-found: warn
+          retention-days: 14

@@ -22,15 +22,14 @@ O Trilha MG ajuda equipes de atendimento a decidir quando usar IA, quanto gastar
 
 ## Evidências do laboratório
 
-**Verificação local de 22/12/2026 (base de evolução):**
-- Benchmark de classificação sintética: SVM 98/100 e regressão logística 100/100, sem escape nos 60 casos de risco por modelo.
-- Smoke HTTP com banco descartável: 200 consultas de classificação, 120 casos de risco encaminhados sem cobrança; idempotência, isolamento entre dois órgãos e cadeia HMAC exercitados.
-- Respostas simuladas: as três rotas generativas retiveram a mesma afirmação fora do catálogo e aceitaram o verbete literal.
-- Suíte com as dependências fixadas: **125 testes passaram** na evolução B01, incluindo Qwen GGUF real executado localmente, sem testes pulados. Nenhum provedor externo de inferência foi acionado.
-- Ruff, formatação, sintaxe JavaScript e roteiro Chromium com axe-core passaram; as seis telas avaliadas não apresentaram violações nas regras selecionadas.
-- Carga local de 30 segundos: 600 consultas de classificação, zero erros e p95 de 155,55 ms no candidato B01. Consulte o relatório para o ensaio longo da base anterior e o contêiner ainda não revalidado.
+**Candidato integrado em 22/12/2026:**
+- [CI de verificação](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51005381591): **131 testes aprovados**, 1 teste GGUF opcional ignorado e 1 aviso; Ruff, JavaScript, portal/axe e build/inicialização Docker aprovados.
+- Autorização revalidada dentro das transações protegidas; revogação durante inferência impede a resposta e mantém a liquidação.
+- Benchmark local: SVM 98/100 e regressão logística 100/100, sem escape no conjunto sintético.
+- Carga local de 30 segundos: 600 consultas de classificação, zero erros e p95 de 112,71 ms. Não mede geração de texto.
+- O GGUF real (126 testes locais na versão anterior) e a carga longa de 900 s (17.978 consultas, p95 230,52 ms, base anterior) são registros históricos, não resultados da versão integrada.
 
-O [relatório de validação](docs/VALIDACAO.md) separa essas evidências dos resultados históricos de 47/48 testes e da carga de 17.980 consultas em 900 s, que não foram reproduzidos nesta execução.
+O [relatório de validação](docs/VALIDACAO.md) identifica os SHAs, as execuções CI e os limites de cada evidência. Para repetir a carga de 900 s, use a workflow **Carga R37** na aba Actions ou execute `python scripts/load.py --seconds 900` em laboratório.
 
 ## FinOps e console experimental
 
