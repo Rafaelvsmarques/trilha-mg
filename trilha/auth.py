@@ -4,6 +4,7 @@ import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer
 
+from .modulos.identidade import ROLES, validate_claims
 from .store import ROOT, db, event, now, one, uid
 
 
@@ -34,10 +35,9 @@ def identity(token=Depends(HTTPBearer(auto_error=False))):
             issuer=issuer,
             options={"require": ["sub", "exp", "iat", "org"]},
         )
-        o = claims["org"]
-        u = uid([issuer, claims["sub"]])
-        if not isinstance(o, str):
-            raise ValueError()
+        validated = validate_claims(claims, now())
+        o = validated.tenant
+        u = uid([issuer, validated.subject])
     except (jwt.PyJWTError, ValueError, KeyError, TypeError, OSError, OverflowError):
         raise HTTPException(401, "Sessão inválida") from None
     with db(False) as c:
@@ -47,17 +47,8 @@ def identity(token=Depends(HTTPBearer(auto_error=False))):
             o,
             u,
         )
-    require(r)
-    return (
-        o,
-        u,
-        r["role"],
-        isinstance(claims.get("amr"), list)
-        and "mfa" in claims["amr"]
-        and type(claims.get("auth_time")) is int
-        and now() - claims.get("auth_time", 0) < 900
-        and 0 < claims.get("auth_time", 0) <= now(),
-    )
+    require(r and r["role"] in ROLES)
+    return o, u, r["role"], validated.mfa_recent
 
 
 def allow(a, *roles):

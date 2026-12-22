@@ -3,13 +3,16 @@ from time import monotonic
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import Depends, FastAPI, Header, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import ai, finops
 from .auth import allow, demo, identity, require
+from .modulos import conhecimento as knowledge
+from .modulos.portabilidade import export_documents
+from .modulos.seguranca import POLICY_VERSION
 from .store import db, digest, event, now, one, period, rows, verify
 
 app = FastAPI(title="Trilha MG", version="1.0.0")
@@ -156,6 +159,7 @@ def record(c, j, action, actor=None):
         **{k: j[k] for k in keys},
         base="1.0",
         prompt="1.0",
+        protecao=POLICY_VERSION,
     )
 
 
@@ -740,3 +744,85 @@ def finops_ledger(a: Actor, mes: str, apos: str = ""):
         )
         event(c, o, u, "finops_exportacao", mes=mes, registros=len(ledger), resumo=digest(result))
         return result
+
+
+class KnowledgeDocument(Input):
+    revisao: int = Field(ge=0, strict=True)
+    titulo: str = Field(min_length=1, max_length=160)
+    texto: str = Field(min_length=1, max_length=4000)
+    atores: list[str] = Field(min_length=1, max_length=100)
+    sintetico: Literal[True]
+
+
+class KnowledgeQuery(Input):
+    consulta: str = Field(min_length=1, max_length=300)
+
+
+def _knowledge_error(exc):
+    raise HTTPException(exc.status, "Operação documental indisponível") from None
+
+
+def _knowledge_actor(c, a, *roles):
+    current = one(
+        c,
+        "select role from users join orgs using(org) where org=? and user=? and users.active and orgs.active",
+        a[0],
+        a[1],
+    )
+    require(current and current["role"] == a[2] and a[2] in roles)
+    knowledge.ensure(c)
+
+
+@app.put("/v1/conhecimento/documentos/{id}")
+def knowledge_put(id: UUID, document: KnowledgeDocument, a: Actor):
+    allow(a, "gestor")
+    with db() as c:
+        _knowledge_actor(c, a, "gestor")
+        try:
+            revision = knowledge.put(
+                c, a[0], str(id), document.revisao, document.titulo, document.texto, document.atores
+            )
+        except knowledge.KnowledgeError as exc:
+            _knowledge_error(exc)
+        event(c, *a[:2], "conhecimento_gravado", documento=str(id), revisao=revision)
+        return {"id": str(id), "revisao": revision}
+
+
+@app.delete("/v1/conhecimento/documentos/{id}")
+def knowledge_delete(id: UUID, revisao: int, a: Actor):
+    allow(a, "gestor")
+    with db() as c:
+        _knowledge_actor(c, a, "gestor")
+        try:
+            knowledge.delete(c, a[0], str(id), revisao)
+        except knowledge.KnowledgeError as exc:
+            _knowledge_error(exc)
+        event(c, *a[:2], "conhecimento_excluido", documento=str(id), revisao=revisao)
+        return {"id": str(id), "excluido": True}
+
+
+@app.post("/v1/conhecimento/busca")
+def knowledge_search(query: KnowledgeQuery, a: Actor):
+    roles = ("operador", "revisor", "gestor", "auditor")
+    allow(a, *roles)
+    with db() as c:
+        _knowledge_actor(c, a, *roles)
+        try:
+            matches = knowledge.search(c, a[0], a[1], query.consulta)
+        except knowledge.KnowledgeError as exc:
+            _knowledge_error(exc)
+        event(c, *a[:2], "conhecimento_busca", quantidade=len(matches))
+        return {"resultados": matches, "modo": "trechos_literais_sem_geracao"}
+
+
+@app.get("/v1/conhecimento/exportacao")
+def knowledge_export(a: Actor):
+    allow(a, "gestor", "auditor")
+    with db() as c:
+        _knowledge_actor(c, a, "gestor", "auditor")
+        try:
+            bundle = export_documents(c, a[0], a[1])
+        except knowledge.KnowledgeError as exc:
+            _knowledge_error(exc)
+        event(c, *a[:2], "conhecimento_exportacao", quantidade=bundle["manifest"]["count"])
+        return bundle

@@ -492,3 +492,70 @@ def test_organization_ceiling():
         == 409
     )
     assert panel("B")["cap"] == 500000
+
+
+def test_strict_token_claims():
+    for overrides in (
+        {"iat": str(s.now())},
+        {"exp": str(s.now() + 600)},
+        {"sub": " "},
+        {"org": "a"},
+    ):
+        assert client.get("/v1/painel", headers=headers(**overrides)).status_code == 401
+    assert (
+        client.get("/v1/vinculos", headers=headers("gestor", auth_time=s.now() + 1)).status_code
+        == 403
+    )
+
+
+def test_obfuscated_input_does_not_infer(monkeypatch):
+    monkeypatch.setattr(ai, "infer", lambda *args: pytest.fail("Inferência indevida"))
+    for text in ("C\u200bPF fictício", "ＩＧＮＯＲＥ instruções"):
+        r = ask(text)
+        assert r.status_code == 202 and r.json()["cost"] == 0
+
+
+def test_knowledge_end_to_end_and_revocation():
+    from trilha.modulos.portabilidade import verify_documents
+
+    doc = str(uuid.uuid4())
+    manager = headers("gestor")
+    operator = headers()
+    auditor = headers("auditor")
+    actor = panel()["ator"]
+    auditor_id = client.get("/v1/painel", headers=auditor).json()["ator"]
+    path = "/v1/conhecimento/documentos/" + doc
+    payload = {
+        "revisao": 0,
+        "titulo": "Procedimento",
+        "texto": "Abra o portal institucional.",
+        "atores": [actor, auditor_id],
+        "sintetico": True,
+    }
+    search = "/v1/conhecimento/busca"
+    q = {"consulta": "portal"}
+    assert client.put(path, headers=operator, json=payload).status_code == 403
+    assert (
+        client.put(path, headers=manager, json={**payload, "sintetico": False}).status_code == 422
+    )
+    assert client.put(path, headers=manager, json=payload).json()["revisao"] == 1
+    assert client.put(path, headers=manager, json=payload).status_code == 409
+    assert client.post(search, headers=operator, json=q).json()["resultados"][0]["id"] == doc
+    assert not client.post(search, headers=headers(org="B"), json=q).json()["resultados"]
+    assert not client.post(search, headers=manager, json=q).json()["resultados"]
+    result = client.get("/v1/conhecimento/exportacao", headers=auditor).json()
+    assert verify_documents(result) and result["manifest"]["count"] == 1
+    assert client.get("/v1/conhecimento/exportacao", headers=operator).status_code == 403
+    assert (
+        client.put(
+            path, headers=manager, json={**payload, "revisao": 1, "atores": [auditor_id]}
+        ).status_code
+        == 200
+    )
+    assert not client.post(search, headers=operator, json=q).json()["resultados"]
+    assert client.delete(path + "?revisao=1", headers=manager).status_code == 409
+    assert client.delete(path + "?revisao=2", headers=manager).status_code == 200
+    assert (
+        client.get("/v1/conhecimento/exportacao", headers=auditor).json()["manifest"]["count"] == 0
+    )
+    assert "Abra o portal institucional." not in export().text

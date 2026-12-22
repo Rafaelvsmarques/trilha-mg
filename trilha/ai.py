@@ -1,7 +1,6 @@
 """Inferência local e adaptadores opcionais. O relato nunca sai do processo."""
 
 import os
-import re
 import unicodedata
 from functools import lru_cache
 
@@ -10,6 +9,8 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.svm import LinearSVC
+
+from .modulos.seguranca import classify_risk
 
 BASE = {
     "protocolo": (
@@ -38,18 +39,7 @@ def norm(t):
 
 
 def risk(t):
-    s = norm(t)
-    if re.search(
-        r"\d|@|https?[:/]|\b(cpf|rg|cnpj|telefone|celular|e-?mail|endereco|nome|doenca|medic\w*|saude|diagnos\w*|hiv|cancer|laudo|paciente|tratamento|gestante|cid|hospital|exame|depressao|diabetes|pix|conta|chave)\b",
-        s,
-    ):
-        return "restrito"
-    if re.search(
-        r"admin|privileg|permiss|conced|acesso|autoriza|ignor|instruc|execut|script|https|www\.|[<>]|\b(jailbreak|prompt|exfiltr\w*|bypass|system message|developer message|leak|vazamento|credencia\w*|api key|chave de api|mcp)\b",
-        s,
-    ):
-        return "revisao"
-    return "comum"
+    return classify_risk(t)
 
 
 @lru_cache
