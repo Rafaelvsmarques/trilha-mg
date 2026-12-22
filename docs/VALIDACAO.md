@@ -17,6 +17,23 @@ Base de código: `392e808170b7ee48bbd1dd00577119fb26636e84`, seguida da retirada
 
 A validação de saída literal é aplicada às três rotas generativas. É uma barreira conservadora, não verificação semântica: pode reter paráfrases corretas e não prova a veracidade da orientação original nem a classificação de intenção. O consumo já realizado é contabilizado mesmo quando a resposta é retida. O TestClient emitiu aviso de depreciação relacionado a httpx. Esta rodada não comprova segurança, qualidade ou capacidade de produção.
 
+## Revalidação com dependências fixadas — 22/12/2026
+
+Checkout de código `0b7cf67eb0eaa301cb4496f04c4d815b53190f70` (descrição acima corresponde à primeira execução, antes de instalar as ferramentas). Ambiente virtual Python 3.12.16 com `requirements.txt` integralmente instalado, FastAPI 0.168.3, Starlette 1.11.2, scikit-learn 1.8.0 e NumPy 2.5.5. Modelos e dependências opcionais foram obtidos de suas fontes e utilizados em laboratório; nenhum provedor externo de inferência foi acionado.
+
+| Comando / verificação | Resultado |
+|---|---|
+| `python -m pip check` antes do adaptador opcional | Sem dependências quebradas |
+| `python -m pytest -q` (sem GGUF_PATH) | 57 passed, 1 skipped, 1 warning; 10,14 s |
+| `GGUF_PATH=/caminho/modelo.gguf python -m pytest -q` | 58 passed, 1 warning; 11,31 s. O teste GGUF usa llama-cpp-python 0.3.38 e Qwen2.5 0.5B Instruct Q4_K_M real, com SHA-256 conferido |
+| `ruff check trilha tests scripts` | Exit 0 |
+| `ruff format --check trilha tests scripts` | Exit 0; 19 arquivos formatados |
+| `node --check trilha/ui.js` | Exit 0 |
+| `CHROMIUM=/caminho/chromium AXE_PATH=/caminho/axe.min.js python scripts/portal.py` | Exit 0, Portal OK; Chromium 158.0.8127.0, Playwright 1.66.1, axe-core 4.10.3. Seis verificações (login, FinOps, operador, revisor, gestor e auditor) sem violações nas regras selecionadas |
+| `python scripts/load.py --seconds 30` | Exit 0; 600 consultas, zero erros, p95 155,49 ms; classificação local, não geração de texto |
+
+O navegador fornecido pelo sistema estava incompleto e o download do Playwright foi bloqueado; utilizou-se Chromium empacotado pelo módulo @sparticuz/chromium 158.0.1. O teste de acessibilidade automatizado não demonstra conformidade integral. O aviso de descontinuação TestClient/httpx permanece. O modelo real foi testado quanto ao comportamento seguro (catálogo literal aceito ou saída divergente retida), não quanto à compreensão semântica. O contêiner não foi executado (Docker indisponível), a carga longa de 900 s não foi repetida e revisão independente permanece pendente. Não constituem homologação, capacidade de produção ou SLA.
+
 ## Registros históricos da versão 1.0.0 de laboratório
 
 Os resultados abaixo são preservados do relatório anterior à evolução e não foram integralmente reproduzidos nesta rodada. Escopo informado naquele relatório: Linux x86-64, Python 3.12, Chromium e dados sintéticos, sem ambiente da Prodemge.
