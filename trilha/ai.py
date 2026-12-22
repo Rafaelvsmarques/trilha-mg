@@ -80,7 +80,7 @@ def infer(route, topic, version):
     msg = [
         dict(
             role="system",
-            content="Resuma em português, em uma frase, somente a orientação fornecida. Não invente links, dados ou procedimentos.",
+            content="Reproduza literalmente a orientação fornecida, sem acrescentar, omitir ou alterar texto. Não inclua comentários.",
         ),
         dict(role="user", content=ref),
     ]

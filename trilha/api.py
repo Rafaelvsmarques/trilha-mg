@@ -320,6 +320,9 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
             not answer.strip()
             or len(answer) > 800
             or ai.risk(answer) != "comum"
+            # O catálogo é a única fonte autorizada deste laboratório.
+            # Não há verificador semântico de paráfrases: reter divergências.
+            or (q.rota in ("openai", "ollama", "gguf") and answer.strip() != ai.BASE[topic][1])
             or org(c, o).get("version") != j["policy"]
         ):
             status, reason, answer = "revisao", "saida_retida", None

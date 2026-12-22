@@ -41,6 +41,8 @@ export OLLAMA_URL=http://127.0.0.1:11434
 python -m trilha register --org A --route ollama --model qwen2.5:0.5b --region local --price 10
 ~~~
 
+**Validação do conteúdo generativo** · As rotas OpenAI, Ollama e GGUF só liberam rascunho quando a saída, depois de remover espaços das extremidades, coincide literalmente com o verbete selecionado. Divergências, incluindo paráfrases legítimas, são retidas para revisão; o custo medido permanece contabilizado. Isso não valida a correção factual do catálogo nem substitui revisão humana.
+
 **OpenAI** · Provisione OPENAI_API_KEY pelo gerenciador de segredos. A integração usa Chat Completions, store=false, sem ferramentas e saída máxima de 100 tokens. Substitua modelo e região conforme contrato. Consumo pode gerar cobranças reais. A opção store=false não assegura retenção zero pelo fornecedor.
 
 ~~~bash

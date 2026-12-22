@@ -288,6 +288,27 @@ def test_provider(monkeypatch, route):
     assert "segredo" not in str(calls)
 
 
+@pytest.mark.parametrize("route", ["openai", "ollama", "gguf"])
+def test_generated_answer_must_match_catalog(monkeypatch, route):
+    with s.db() as c:
+        c.execute(
+            "update routes set enabled=1,model='fixture',region='local',expires=? where name=?",
+            (s.now() + 500, route),
+        )
+    invented = "O atendimento acontece apenas às terças-feiras."
+    assert ai.risk(invented) == "comum"
+    monkeypatch.setattr(ai, "infer", lambda *args: (invented, 1))
+    rejected = ask(route=route)
+    assert rejected.status_code == 202
+    assert rejected.json()["reason"] == "saida_retida"
+    assert rejected.json()["answer"] is None and rejected.json()["hold"] == 0
+    assert rejected.json()["cost"] > 0
+    monkeypatch.setattr(ai, "infer", lambda *args: (ai.BASE["protocolo"][1], 1))
+    accepted = ask(route=route)
+    assert accepted.status_code == 200
+    assert accepted.json()["answer"] == ai.BASE["protocolo"][1]
+
+
 @pytest.mark.skipif(not os.getenv("GGUF_PATH"), reason="Modelo GGUF opcional")
 def test_gguf():
     with s.db() as c:
@@ -297,7 +318,11 @@ def test_gguf():
         )
     j = ask(route="gguf").json()
     print(j)
-    assert j["cost"] > 0 and j["answer"]
+    assert j["cost"] > 0 and j["hold"] == 0
+    if j["status"] == "rascunho":
+        assert j["answer"].strip() == ai.BASE["protocolo"][1]
+    else:
+        assert j["reason"] == "saida_retida" and j["answer"] is None
 
 
 def test_review_assignment_expiry():
