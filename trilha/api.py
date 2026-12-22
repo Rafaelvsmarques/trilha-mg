@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import ai, finops
-from .auth import allow, demo, identity, require
+from .auth import allow, current_actor, demo, identity, require, require_current_actor
 from .modulos import conhecimento as knowledge
 from .modulos.portabilidade import export_documents, export_tenant
 from .modulos.seguranca import POLICY_VERSION
@@ -79,6 +79,7 @@ def readiness(a: Actor):
     allow(a, "auditor", "gestor")
     o = a[0]
     with db(False) as c:
+        require_current_actor(c, a)
         x = org(c, o)
         targets = catalog(c, o)
         enabled = one(c, "select count(*) n from routes where org=? and enabled", o)["n"]
@@ -117,6 +118,7 @@ def catalog(c, o):
 def panel(a: Actor):
     o, u, r, _ = a
     with db(False) as c:
+        require_current_actor(c, a)
         x = org(c, o)
         n = used(c, o, period())
         return dict(
@@ -195,6 +197,12 @@ def show(j, code=None):
     )
 
 
+def _show_after_inference(c, j, a):
+    if not current_actor(c, a):
+        return JSONResponse({"detail": "Operação indisponível ou não autorizada"}, 403)
+    return show(j)
+
+
 @app.post("/v1/consultas")
 def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key")]):
     allow(a, "operador")
@@ -208,14 +216,7 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
     except Exception:
         topic = None
     with db() as c:
-        require(
-            one(
-                c,
-                "select user from users where org=? and user=? and active and role='operador'",
-                o,
-                u,
-            )
-        )
+        require_current_actor(c, a)
         old = one(c, "select * from jobs where org=? and actor=? and idem=?", o, u, str(key))
         if old:
             require(old["fingerprint"] == fp, 409)
@@ -315,11 +316,11 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
                 unidades=None,
                 resultado="incerto",
             )
-            return show(j)
+            return _show_after_inference(c, j, a)
     with db() as c:
         j = find(c, o, i)
         if j["status"] != "reservado":
-            return show(j)
+            return _show_after_inference(c, j, a)
         if (
             not answer.strip()
             or len(answer) > 800
@@ -353,12 +354,13 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
             unidades=units,
             resultado=status,
         )
-        return show(j)
+        return _show_after_inference(c, j, a)
 
 
 @app.get("/v1/consultas/{id}")
 def read(id: UUID, a: Actor):
     with db(False) as c:
+        require_current_actor(c, a)
         j = find(c, a[0], id)
         require(j["actor"] == a[1] or a[2] == "revisor", 404)
         return show(j, 200)
@@ -368,6 +370,7 @@ def read(id: UUID, a: Actor):
 def queue(a: Actor):
     allow(a, "revisor")
     with db(False) as c:
+        require_current_actor(c, a)
         return rows(
             c,
             "select id,reason,revision,ref,status,created,reviewer from jobs where org=? and status in ('revisao','contestada') order by created",
@@ -379,6 +382,7 @@ def queue(a: Actor):
 def appeal(id: UUID, a: Actor):
     allow(a, "operador")
     with db() as c:
+        require_current_actor(c, a)
         j = find(c, a[0], id)
         require(j["actor"] == a[1], 404)
         require(j["status"] in ("rascunho", "bloqueado", "concluido"), 409)
@@ -396,6 +400,7 @@ def assign(id: UUID, a: Actor):
     allow(a, "revisor")
     o, u = a[:2]
     with db() as c:
+        require_current_actor(c, a)
         j = find(c, o, id)
         require(j["actor"] != u and j["status"] in ("revisao", "contestada"), 409)
         if j["reviewer"] and j["reviewer"] != u:
@@ -422,6 +427,7 @@ def assign(id: UUID, a: Actor):
 def review(d: Decision, a: Actor):
     o, u = a[:2]
     with db() as c:
+        require_current_actor(c, a)
         j = find(c, o, d.pedido)
         if j["actor"] == u or a[2] != "revisor":
             record(c, j, "revisao_negada", u)
@@ -456,6 +462,7 @@ def policy(p: Policy, a: Actor):
     allow(a, "gestor")
     o, u = a[:2]
     with db() as c:
+        require_current_actor(c, a)
         x = org(c, o)
         require(x["version"] == p.versao and x["ceiling"] >= p.limite >= used(c, o, period()), 409)
         c.execute("update routes set enabled=0 where org=?", (o,))
@@ -474,6 +481,7 @@ def policy(p: Policy, a: Actor):
 def members(a: Actor):
     allow(a, "gestor")
     with db(False) as c:
+        require_current_actor(c, a)
         return rows(
             c,
             "select user,role,active,reviewed,reviewed+7776000<=? as pendente from users where org=?",
@@ -488,6 +496,7 @@ def member(user: str, decision: Literal["revogar", "confirmar"], a: Actor):
     o, u = a[:2]
     require(user != u)
     with db() as c:
+        require_current_actor(c, a)
         r = c.execute(
             "update users set active=?,reviewed=? where org=? and user=? and active and role!='gestor'",
             (int(decision == "confirmar"), now(), o, user),
@@ -506,6 +515,7 @@ def export(a: Actor, inicio: int, fim: int, apos: int = 0):
     o, u = a[:2]
     require(0 <= inicio <= fim <= now() + 60 and fim - inicio <= 31 * 86400, 422)
     with db() as c:
+        require_current_actor(c, a)
         require(verify(c, o), 409)
         data = rows(
             c,
@@ -532,6 +542,7 @@ def export(a: Actor, inicio: int, fim: int, apos: int = 0):
 def bill(mes: str, a: Actor):
     allow(a, "gestor", "auditor")
     with db(False) as c:
+        require_current_actor(c, a)
         return rows(
             c,
             "select id,model,route,price,units,cost,hold,status from jobs where org=? and month=? order by created",
@@ -544,6 +555,7 @@ def bill(mes: str, a: Actor):
 def reconcile(id: UUID, unidades: int, a: Actor):
     allow(a, "gestor")
     with db() as c:
+        require_current_actor(c, a)
         j = find(c, a[0], id)
         require(
             j["status"] == "incerto" or (j["status"] == "reservado" and now() - j["created"] > 300),
@@ -570,6 +582,7 @@ def statement(s: Statement, a: Actor):
     """Compara o extrato do provedor por correlação sem modificar o caixa."""
     allow(a, "gestor", "auditor")
     with db() as c:
+        require_current_actor(c, a)
         ledger = rows(
             c,
             "select id,cost,hold from jobs where org=? and month=? and (cost>0 or hold>0)",
@@ -622,6 +635,7 @@ def finops_binding(user: str, binding: Binding, a: Actor):
     allow(a, "gestor")
     o, u = a[:2]
     with db() as c:
+        require_current_actor(c, a)
         finops.ensure(c)
         require(
             one(
@@ -649,6 +663,7 @@ def finops_limit(limit: ScopeLimit, a: Actor):
     allow(a, "gestor")
     o, u = a[:2]
     with db() as c:
+        require_current_actor(c, a)
         finops.ensure(c)
         if limit.dimension == "usuario":
             require(
@@ -684,6 +699,7 @@ def finops_panel(a: Actor):
     allow(a, "gestor", "auditor")
     o, u = a[:2]
     with db() as c:
+        require_current_actor(c, a)
         finops.ensure(c)
         return {
             "mes": period(),
@@ -711,6 +727,7 @@ def finops_ledger(a: Actor, mes: str, apos: str = ""):
     require(len(apos) <= 36, 422)
     o, u = a[:2]
     with db() as c:
+        require_current_actor(c, a)
         finops.ensure(c)
         ledger = rows(
             c,
@@ -766,13 +783,8 @@ def _knowledge_error(exc):
 
 
 def _knowledge_actor(c, a, *roles):
-    current = one(
-        c,
-        "select role from users join orgs using(org) where org=? and user=? and users.active and orgs.active",
-        a[0],
-        a[1],
-    )
-    require(current and current["role"] == a[2] and a[2] in roles)
+    require(a[2] in roles)
+    require_current_actor(c, a)
     knowledge.ensure(c)
 
 

@@ -7,6 +7,7 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.testclient import TestClient
 
 from trilha import ai, auth
@@ -671,3 +672,167 @@ def test_member_revocation_removes_document_grant():
     assert not client.post(
         "/v1/conhecimento/busca", headers=headers(), json={"consulta": "portal"}
     ).json()["resultados"]
+
+
+def _revoke_actor(role, org="A"):
+    with s.db() as c:
+        c.execute(
+            "update users set active=0 where org=? and user=?",
+            (org, s.uid(["demo", role])),
+        )
+
+
+def _stale_identity(monkeypatch, role, change=None):
+    # Captura a sessão validada e reproduz a revogação entre dependência e handler.
+    token = headers(role)["Authorization"].split()[1]
+    actor = auth.identity(HTTPAuthorizationCredentials(scheme="Bearer", credentials=token))
+
+    def after_identity():
+        if change is not None:
+            change()
+        else:
+            _revoke_actor(role)
+        return actor
+
+    monkeypatch.setitem(app.dependency_overrides, auth.identity, after_identity)
+
+
+def _reactivate_role(role):
+    with s.db() as c:
+        c.execute("update users set active=1 where org='A' and role=?", (role,))
+
+
+def test_revoked_manager_cannot_modify_policy_finops_or_members(monkeypatch):
+    actor = s.uid(["demo", "operador"])
+    cases = [
+        ("PUT", "/v1/politica", dict(limite=900000, versao=1, habilitar=["svm"])),
+        (
+            "PUT",
+            "/v1/finops/vinculos/" + actor,
+            dict(contrato="ct", centro_custo="cc", projeto="p", grupo="g", aplicacao="portal"),
+        ),
+        ("PUT", "/v1/finops/cotas", dict(dimension="modelo", scope="svm", cap=100000)),
+        ("PUT", "/v1/vinculos/" + actor + "/revogar", None),
+        ("POST", "/v1/faturas/conferir", dict(mes=s.period(), valores={})),
+        ("POST", f"/v1/conciliar/{uuid.uuid4()}?unidades=0", None),
+    ]
+    with s.db(False) as c:
+        before = s.one(c, "select cap,version from orgs where org='A'")
+        count = s.one(c, "select count(*) as n from events")["n"]
+    for method, url, payload in cases:
+        _reactivate_role("gestor")
+        with monkeypatch.context() as scope:
+            _stale_identity(scope, "gestor")
+            args = {"headers": headers("gestor")}
+            if payload is not None:
+                args["json"] = payload
+            response = client.request(method, url, **args)
+            assert response.status_code == 403, (url, response.text)
+    with s.db(False) as c:
+        assert s.one(c, "select cap,version from orgs where org='A'") == before
+        assert s.one(c, "select count(*) as n from events")["n"] == count
+        assert s.one(c, "select active from users where org='A' and user=?", actor)["active"] == 1
+
+
+def test_stale_role_change_and_org_deactivation(monkeypatch):
+    def demote():
+        with s.db() as c:
+            c.execute("update users set role='operador' where org='A' and role='gestor'")
+
+    with monkeypatch.context() as scope:
+        _stale_identity(scope, "gestor", change=demote)
+        assert client.get("/v1/vinculos").status_code == 403
+
+    def close():
+        with s.db() as c:
+            c.execute("update orgs set active=0 where org='A'")
+
+    with monkeypatch.context() as scope:
+        _stale_identity(scope, "auditor", change=close)
+        assert client.get("/v1/eventos", params={"inicio": 0, "fim": 1}).status_code == 403
+    assert client.get("/v1/painel", headers=headers("operador", "B")).status_code == 200
+
+
+def test_revoked_auditor_cannot_read_or_export(monkeypatch):
+    for url, params in (
+        ("/v1/eventos", {"inicio": s.now() - 30, "fim": s.now()}),
+        ("/v1/portabilidade/exportacao", None),
+        ("/v1/conhecimento/exportacao", None),
+        ("/v1/finops", None),
+        ("/v1/finops/extrato", {"mes": s.period()}),
+        ("/v1/faturas/" + s.period(), None),
+        ("/v1/prontidao", None),
+    ):
+        _reactivate_role("auditor")
+        with monkeypatch.context() as scope:
+            _stale_identity(scope, "auditor")
+            response = client.get(url, params=params)
+            assert response.status_code == 403, (url, response.text)
+
+
+def test_revoked_reviewer_or_operator_cannot_process_requests(monkeypatch):
+    job = ask().json()["id"]
+    for role, method, url, args in (
+        ("revisor", "GET", "/v1/fila", {}),
+        ("revisor", "POST", f"/v1/consultas/{job}/assumir", {}),
+        (
+            "revisor",
+            "POST",
+            "/v1/revisoes",
+            {
+                "json": dict(
+                    pedido=job, revisao=1, politica=1, decisao="recusar", motivo="privacidade"
+                )
+            },
+        ),
+        ("operador", "GET", f"/v1/consultas/{job}", {}),
+        ("operador", "POST", f"/v1/consultas/{job}/contestar", {}),
+        (
+            "operador",
+            "POST",
+            "/v1/consultas",
+            {
+                "headers": {"Idempotency-Key": str(uuid.uuid4())},
+                "json": dict(finalidade="atendimento", texto="acompanhar protocolo", rota="svm"),
+            },
+        ),
+    ):
+        _reactivate_role(role)
+        with monkeypatch.context() as scope:
+            _stale_identity(scope, role)
+            response = client.request(method, url, **args)
+            assert response.status_code == 403, (url, response.text)
+
+
+def test_inflight_revocation_preserves_settlement_but_denies_response(monkeypatch):
+    answer = ai.BASE["protocolo"][1]
+
+    def infer(*args):
+        _revoke_actor("operador")
+        return answer, 1
+
+    monkeypatch.setattr(ai, "classify", lambda *args: "protocolo")
+    monkeypatch.setattr(ai, "infer", infer)
+    result = ask()
+    assert result.status_code == 403
+    assert "answer" not in result.json()
+    with s.db(False) as c:
+        job = s.one(c, "select cost,hold,status from jobs where org='A'")
+        assert job["cost"] > 0
+        assert job["hold"] == 0 and job["status"] == "rascunho"
+        assert s.verify(c, "A")
+        assert s.one(
+            c, "select id from events where org='A' and json_extract(body,'$.action')='liquidacao'"
+        )
+
+
+def test_active_controls_remain_functional_after_transaction_checks():
+    response = client.put(
+        "/v1/politica",
+        headers=headers("gestor"),
+        json=dict(limite=900000, versao=1, habilitar=["svm"]),
+    )
+    assert response.status_code == 200 and response.json() == {"versao": 2}
+    assert client.get("/v1/vinculos", headers=headers("gestor")).status_code == 200
+    assert client.get("/v1/finops", headers=headers("auditor")).status_code == 200
+    assert client.get("/v1/painel", headers=headers("operador")).status_code == 200

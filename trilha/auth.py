@@ -57,3 +57,20 @@ def allow(a, *roles):
         with db() as c:
             event(c, *a[:2], "mfa_ausente")
         require(False)
+
+
+def current_actor(c, a):
+    """Confere vínculo e perfil no mesmo snapshot dos dados protegidos."""
+    if not c.in_transaction:
+        c.execute("begin")
+    r = one(
+        c,
+        "select role from users join orgs using(org) where org=? and user=? and users.active and orgs.active",
+        a[0],
+        a[1],
+    )
+    return bool(r and r["role"] == a[2] and a[2] in ROLES)
+
+
+def require_current_actor(c, a):
+    require(current_actor(c, a))
