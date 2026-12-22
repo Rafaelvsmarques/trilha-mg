@@ -112,6 +112,53 @@ def test_oidc(monkeypatch):
     assert client.get("/v1/painel", headers=headers()).status_code == 401
 
 
+def test_oidc_rejects_wrong_key_tenant_and_stale_mfa(monkeypatch):
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    issuer = "https://identity.invalid"
+    monkeypatch.setenv("OIDC_ISSUER", issuer)
+    monkeypatch.setenv("OIDC_AUDIENCE", "trilha")
+    monkeypatch.setenv(
+        "OIDC_PUBLIC_KEY",
+        key.public_key()
+        .public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+        .decode(),
+    )
+    with s.db() as c:
+        c.execute(
+            "insert into users values('A',?,'gestor',1,1)", (s.uid([issuer, "gestor-local"]),)
+        )
+    now = s.now()
+    base = dict(
+        iss=issuer,
+        sub="gestor-local",
+        org="A",
+        aud="trilha",
+        iat=now,
+        auth_time=now,
+        exp=now + 600,
+        amr=["mfa"],
+    )
+
+    def call(signing_key=key, path="/v1/vinculos", **changes):
+        token = jwt.encode({**base, **changes}, signing_key, algorithm="RS256")
+        return client.get(path, headers={"Authorization": "Bearer " + token})
+
+    assert call().status_code == 200
+    assert call(other).status_code == 401
+    assert call(iss="https://wrong.invalid").status_code == 401
+    assert call(aud="wrong-audience").status_code == 401
+    assert call(org="B").status_code == 403
+    assert call(auth_time=now - 900).status_code == 403
+    assert call(amr="mfa").status_code == 403
+    assert call(sub="unknown-user", role="gestor").status_code == 403
+    with s.db() as c:
+        c.execute(
+            "update users set active=0 where org='A' and user=?", (s.uid([issuer, "gestor-local"]),)
+        )
+    assert call().status_code == 403
+
+
 @pytest.mark.parametrize("route", ["svm", "logistica"])
 @pytest.mark.parametrize(
     "text,topic",

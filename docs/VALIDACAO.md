@@ -118,3 +118,9 @@ A primeira rodada de 65 segundos completou 1.300 consultas sem erro, com p95 de 
 O comando python scripts/load.py inicia uma instância descartável por 900 segundos. Reprova com p95 acima de 300 ms ou erros técnicos a partir de 1%. O ensaio longo começou durante o desenvolvimento, antes de ajustes no cadastro de órgãos e nas rotinas administrativas. Repetir a aferição no ambiente de destino e após mudanças de versão. Não extrapolar estes números para geração de texto ou bases compartilhadas.
 
 **Resultado de desenvolvimento do R37** • Em 900 segundos, o gerador completou 17.980 consultas com zero erro técnico. O percentil 95 foi 289,77 ms. O SQLite confirmou 17.980 débitos unitários e nenhuma reserva pendente. A rodada cumpriu o patamar local de 300 ms e menos de 1% de erros, com margem de latência pequena. Não constitui compromisso de nível de serviço.
+
+## Publicação e CI, 22/12/2026
+
+O GitHub Actions [execução 51001163098](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51001163098), no commit `9271d66`, terminou com sucesso: Ruff, 124 testes e 1 teste GGUF opcional ignorado, JavaScript, Chromium/axe, build Docker e inicialização da imagem. Isso não comprova implantação, saúde por HTTP dentro do contêiner ou validação de infraestrutura institucional. A execução local complementar com GGUF real e o novo teste RSA resultou em 126 aprovados e 1 aviso TestClient/httpx.
+
+O teste RSA adicional usa chaves descartáveis e emissor sintético; valida rejeição de chave, emissor, audiência, tenant, MFA vencido, claims de perfil não vinculadas e revogação. Não representa IdP ou MFA institucional.
