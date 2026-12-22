@@ -46,7 +46,10 @@ Candidato de código `99975f1`, com identidade estrita, política Unicode 2.0, c
 | `python -m trilha.benchmark` | SVM 98/100; logística 100/100; zero escapes no conjunto sintético |
 | `scripts/portal.py` com Chromium e axe-core | Exit 0; seis verificações sem violações selecionadas |
 | `scripts/load.py --seconds 30` | Exit 0; 600 consultas, 0 erros, p95 155,55 ms. Carga de classificação local; ambiente com execução concorrente de ensaio longo em checkout isolado |
-| Recuperação e revogação documental | Testes de ACL, escopo, exclusão, manifesto, restore do snapshot e encerramento do órgão aprovados na suíte |
+| Ensaio de 900 s da base anterior `e71aaa2` | Exit 0; 17.978 consultas, 0 erros técnicos, p95 230,52 ms; checkout isolado, máquina compartilhada com outros testes. Não é carga prolongada da versão atual. |
+| Recuperação e revogação documental | Testes de ACL, escopo, exclusão, manifesto, restore do snapshot e encerramento do órgão aprovados na suíte; ensaio descartável adicional: idade 0 s, restauração 0,002 s, zero reservas pendentes, ACL preservada |
+| Sonda autenticada local | Health e prontidão OK em uma amostra; não mede disponibilidade mensal |
+| Reprodução em clone limpo do bundle | 125 passed, 1 warning, 15,54 s; Ruff e formatação aprovados |
 | Docker, IdP real e revisão independente | Não executados: daemon/CLI Docker, integração institucional e revisor independente não disponíveis |
 
 Os resultados não representam homologação, segurança plena, RAG generativo, conformidade de acessibilidade completa ou garantia de produção. O aviso TestClient/httpx permanece; o volume de exportação é limitado no laboratório. As novas alterações de código foram testadas localmente e documentadas; a carga longa é medida em checkout separado da base anterior, não atribuída a este candidato.
