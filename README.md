@@ -121,7 +121,7 @@ O teste GGUF é opcional e exige `GGUF_PATH`. A documentação interativa fica e
 
 - [Matriz R01–R40](docs/REQUISITOS.md) e [evidências de execução](docs/VALIDACAO.md)
 - [Configuração e API](docs/CONFIGURACAO.md) · [Operação e continuidade](docs/OPERACAO.md)
-- [Instrução reformulada](docs/PROMPT.md) · [Segurança](SECURITY.md)
+- [Segurança](SECURITY.md)
 
 ## Arquitetura
 
