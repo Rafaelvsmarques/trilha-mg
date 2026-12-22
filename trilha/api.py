@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import ai, finops
 from .auth import allow, demo, identity, require
 from .modulos import conhecimento as knowledge
-from .modulos.portabilidade import export_documents
+from .modulos.portabilidade import export_documents, export_tenant
 from .modulos.seguranca import POLICY_VERSION
 from .store import db, digest, event, now, one, period, rows, verify
 
@@ -825,4 +825,18 @@ def knowledge_export(a: Actor):
         except knowledge.KnowledgeError as exc:
             _knowledge_error(exc)
         event(c, *a[:2], "conhecimento_exportacao", quantidade=bundle["manifest"]["count"])
+        return bundle
+
+
+@app.get("/v1/portabilidade/exportacao")
+def portability_export(a: Actor):
+    allow(a, "auditor")
+    with db() as c:
+        _knowledge_actor(c, a, "auditor")
+        require(verify(c, a[0]), 409)
+        try:
+            bundle = export_tenant(c, a[0], a[1])
+        except knowledge.KnowledgeError as exc:
+            _knowledge_error(exc)
+        event(c, *a[:2], "portabilidade_exportacao", quantidades=bundle["manifest"]["counts"])
         return bundle

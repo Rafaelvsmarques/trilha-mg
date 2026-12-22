@@ -559,3 +559,22 @@ def test_knowledge_end_to_end_and_revocation():
         client.get("/v1/conhecimento/exportacao", headers=auditor).json()["manifest"]["count"] == 0
     )
     assert "Abra o portal institucional." not in export().text
+
+
+def test_portability_auditor_scope_and_manifest():
+    from trilha.modulos.portabilidade import verify_tenant
+
+    a = ask().json()["id"]
+    b = ask(org="B").json()["id"]
+    path = "/v1/portabilidade/exportacao"
+    assert client.get(path, headers=headers()).status_code == 403
+    assert client.get(path, headers=headers("gestor")).status_code == 403
+    response = client.get(path, headers=headers("auditor"))
+    assert response.status_code == 200
+    bundle = response.json()
+    assert verify_tenant(bundle)
+    assert bundle["data"]["org"] == "A"
+    assert bundle["data"]["jobs"][0]["id"] == a
+    assert b not in response.text and "fingerprint" not in response.text
+    assert "answer" not in response.text and "acompanhar protocolo" not in response.text
+    assert "portabilidade_exportacao" in export().text
