@@ -68,3 +68,21 @@ def test_restrict_input(db, body):
     with pytest.raises(k.KnowledgeError) as rejected:
         k.put(db, "A", "other", 0, "Procedimento", body, ["a"])
     assert rejected.value.status == 422
+
+
+def test_deleted_id_cannot_be_reused_and_capacity_is_bounded(db, monkeypatch):
+    monkeypatch.setattr(k, "MAX_DOCUMENT_IDS", 1)
+    k.put(db, "A", "doc", 0, "Procedimento", "Abra o portal.", ["a"])
+    k.delete(db, "A", "doc", 1)
+    with pytest.raises(k.KnowledgeError) as reused:
+        k.put(db, "A", "doc", 0, "Procedimento", "Abra o portal.", ["a"])
+    assert reused.value.status == 409
+    with pytest.raises(k.KnowledgeError) as exhausted:
+        k.put(db, "A", "other", 0, "Procedimento", "Abra o portal.", ["a"])
+    assert exhausted.value.status == 429
+    assert k.put(db, "B", "doc", 0, "Procedimento", "Abra o portal.", ["a"]) == 1
+
+
+def test_search_ignores_punctuation(db):
+    k.put(db, "A", "doc", 0, "Procedimento", "Consulte o portal.", ["a"])
+    assert k.search(db, "A", "a", "portal?")[0]["id"] == "doc"

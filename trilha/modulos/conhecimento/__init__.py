@@ -1,8 +1,11 @@
 """Repositório sintético local, com ACL positiva por órgão e ator, sem cache."""
 
+import re
 import unicodedata
 
 from trilha.modulos.seguranca import classify_risk
+
+MAX_DOCUMENT_IDS = 200
 
 
 class KnowledgeError(ValueError):
@@ -21,6 +24,10 @@ def ensure(c):
         """create table if not exists knowledge_acl (
         org text not null, id text not null, actor text not null,
         primary key(org,id,actor))"""
+    )
+    c.execute(
+        """create table if not exists knowledge_deleted (
+        org text not null, id text not null, revision integer not null, primary key(org,id))"""
     )
 
 
@@ -55,6 +62,18 @@ def put(c, org, doc_id, expected, title, body, actors):
     ).fetchone()
     if (old[0] if old else 0) != expected:
         raise KnowledgeError(409)
+    if not old:
+        if c.execute(
+            "select 1 from knowledge_deleted where org=? and id=?", (org, doc_id)
+        ).fetchone():
+            raise KnowledgeError(409)
+        total = c.execute(
+            """select (select count(*) from knowledge_docs where org=?)
+            + (select count(*) from knowledge_deleted where org=?)""",
+            (org, org),
+        ).fetchone()[0]
+        if total >= MAX_DOCUMENT_IDS:
+            raise KnowledgeError(429)
     revision = expected + 1
     c.execute(
         """insert into knowledge_docs values(?,?,?,?,?)
@@ -79,6 +98,7 @@ def delete(c, org, doc_id, expected):
         raise KnowledgeError(409)
     c.execute("delete from knowledge_acl where org=? and id=?", (org, doc_id))
     c.execute("delete from knowledge_docs where org=? and id=?", (org, doc_id))
+    c.execute("insert into knowledge_deleted values(?,?,?)", (org, doc_id, expected))
 
 
 def visible(c, org, actor):
@@ -97,7 +117,8 @@ def visible(c, org, actor):
 
 def _words(text):
     text = unicodedata.normalize("NFKD", text.casefold())
-    return set("".join(c for c in text if not unicodedata.combining(c)).split())
+    clean = "".join(c for c in text if not unicodedata.combining(c))
+    return set(re.findall(r"[^\W_]+", clean, flags=re.UNICODE))
 
 
 def search(c, org, actor, query):
