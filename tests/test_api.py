@@ -578,3 +578,29 @@ def test_portability_auditor_scope_and_manifest():
     assert b not in response.text and "fingerprint" not in response.text
     assert "answer" not in response.text and "acompanhar protocolo" not in response.text
     assert "portabilidade_exportacao" in export().text
+
+
+def test_knowledge_recovery_preserves_acl_and_deleted_ids(tmp_path, monkeypatch):
+    from trilha import recovery
+    from trilha.modulos import conhecimento as knowledge
+
+    monkeypatch.setattr(recovery, "ROOT", tmp_path)
+    actor = panel()["ator"]
+    auditor = client.get("/v1/painel", headers=headers("auditor")).json()["ator"]
+    kept, deleted = str(uuid.uuid4()), str(uuid.uuid4())
+    with s.db() as c:
+        knowledge.ensure(c)
+        knowledge.put(c, "A", kept, 0, "Procedimento", "Consulte o portal.", [actor])
+        knowledge.put(c, "A", deleted, 0, "Outro", "Abra o catálogo.", [actor])
+        knowledge.delete(c, "A", deleted, 1)
+    snapshot = recovery.snapshot(tmp_path / "knowledge-snapshot")
+    restore = tmp_path / "knowledge-restore"
+    report = recovery.exercise(snapshot, restore)
+    assert report["limites_tecnicos"] and report["reservas_pendentes"] == 0
+    with sqlite3.connect(restore / "app.db") as c:
+        assert knowledge.search(c, "A", actor, "portal")[0]["id"] == kept
+        assert not knowledge.search(c, "A", auditor, "portal")
+        assert not knowledge.search(c, "A", actor, "catálogo")
+        with pytest.raises(knowledge.KnowledgeError) as conflict:
+            knowledge.put(c, "A", deleted, 0, "Outro", "Abra o catálogo.", [actor])
+        assert conflict.value.status == 409
