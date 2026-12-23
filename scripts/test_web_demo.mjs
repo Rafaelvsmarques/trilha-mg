@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { Demo, classify, risk } from "../docs/online/engine.mjs";
+const fixtures=JSON.parse(await readFile(new URL("../docs/online/model-fixtures.json",import.meta.url),"utf8"));
+let parity=0;
+for(const f of fixtures){
+  assert.equal(risk(f.text),f.risk,f.text);
+  for(const r of ["svm","logistica"]){assert.equal(classify(f.text,r),f[r],f.text+" "+r);parity++}
+}
+const d=await Demo.create(),q=()=>d.view("A","operador");
+const j=await d.query("A","operador","Como acompanhar meu protocolo?","auto","id");
+assert.equal(j.status,"rascunho");assert.equal(j.cost,20000);assert.equal(q().used,20000);
+assert.equal((await d.query("A","operador","Como acompanhar meu protocolo?","auto","id")).replay,true);
+assert.equal(q().used,20000);
+await assert.rejects(d.query("A","operador","redefinir senha","auto","id"));
+const restricted=await d.query("A","operador","Corrigir cadastro com CPF 000.000.000-00");
+assert.equal(restricted.status,"revisao");assert.equal(restricted.cost,0);
+await assert.rejects(d.review("B","revisor",restricted.id,"recusar"));
+await assert.rejects(d.review("A","operador",restricted.id,"recusar"));
+await d.review("A","revisor",restricted.id,"encaminhar");
+assert.equal(q().jobs[1].status,"encaminhado");
+assert.equal(d.view("B","operador").used,0);
+assert.equal((await d.query("B","operador","redefinir senha","logistica")).status,"bloqueado");
+await d.policy("A","gestor",20000,2,["svm"]);
+assert.equal((await d.query("A","operador","redefinir senha")).status,"limite");
+const a=await d.draftAgent("A","gestor","Agente de protocolo");
+await assert.rejects(d.runAgent("A","operador",a.id,"protocolo"));
+await d.approveAgent("A","revisor",a.id);
+assert.equal(typeof await d.runAgent("A","operador",a.id,"protocolo"),"string");
+await d.policy("A","gestor",20000,2,["svm"]);
+assert.equal(q().agents.length,0);
+await assert.rejects(d.runAgent("A","operador",a.id,"protocolo"));
+const doc=await d.export("A","auditor");
+assert.equal(await d.verify("A","auditor",doc),true);
+assert.equal(await d.verify("B","auditor",doc),false);
+assert.equal(JSON.stringify(doc).includes("000.000.000-00"),false);
+doc.eventos[0].body.acao="alterado";
+assert.equal(await d.verify("A","auditor",doc),false);
+const fresh=await Demo.create();assert.equal(fresh.view("A","operador").jobs.length,0);
+console.log("Paridade com Python:",parity,"classificações e",fixtures.length,"guardrails; fluxos de governança aprovados.");
