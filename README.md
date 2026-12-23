@@ -6,6 +6,8 @@ Python 3.12 · FastAPI · SQLite · scikit-learn · llama.cpp · MCP
 
 [Começar](#instalação-local) · [Apresentação institucional](docs/APRESENTACAO.md) · [Roteiro de demonstração](#roteiro-de-demonstração) · [Evidências](docs/VALIDACAO.md) · [API e integração](docs/INTEGRACAO.md) · [Segurança](SECURITY.md)
 
+**Rafael Marques — idealizador, coordenador técnico e gestor da equipe de agentes de IA.** Definição de escopo, priorização, integração, critérios de aceite e acompanhamento da entrega; desenvolvimento e revisão com assistência de IA.
+
 O Trilha MG ajuda equipes de atendimento a decidir quando usar IA, quanto gastar e quando pedir revisão humana. Cada órgão pode definir quais modelos ficam disponíveis e quanto pode gastar por mês. O histórico registra o motivo de cada decisão sem guardar o texto original do chamado.
 
 ### Três decisões de atendimento
@@ -29,7 +31,7 @@ Resultados vinculados ao núcleo de governança de 22/12/2026
 
 | Verificação | Evidência |
 |---|---|
-| Suíte local com os três GGUF reais | **154 aprovados no núcleo integrado**; manutenção posterior: 155 aprovados, 0 falhas e 0 ignorados; 1 aviso de depreciação |
+| Suíte local com os três GGUF reais | **154 aprovados no núcleo integrado**; manutenção posterior: 156 aprovados, 0 falhas e 0 ignorados; 1 aviso de depreciação |
 | [CI no GitHub Actions](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698592) | **151 aprovados, 3 GGUF opcionais ignorados**; Ruff, JavaScript, Chromium/axe e Docker real aprovados |
 | Carga curta local | 600 classificações em 30 s, 0 erros, p95 141,11 ms |
 | [Carga longa R37](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698510) | 17.961 classificações em 900 s, 0 erros, p95 31,19 ms; artefato 17616802815 |
@@ -98,7 +100,9 @@ Abra `http://127.0.0.1:8000` e cole o token de **operador** impresso no terminal
 
 ## Roteiro de demonstração
 
-1. **Operador** · Selecione SVM, envie “Como acompanhar meu protocolo?” e observe a orientação, o identificador e o débito de R$ 0,02.
+Para demonstrar grupos/cotas, configure os vínculos como gestor antes da primeira reserva do mês em um ambiente descartável.
+
+1. **Operador** · Selecione a rota econômica automática, envie “Como acompanhar meu protocolo?” e observe a orientação, o identificador e o débito de R$ 0,02.
 2. **Privacidade** · Envie “Corrigir cadastro com CPF 000.000.000-00”. O sistema encaminha para revisão sem débito. Anote o código do pedido. A política é mais restritiva que no simulador HTML inicial.
 3. **Revisor** · Saia e entre com o token de revisor. Assuma o pedido e encaminhe-o ao canal humano. Nenhum perfil altera cadastros ou concede acesso.
 4. **Operador** · Consulte o código. Você também pode contestar um rascunho e acompanhar a revisão pelo mesmo código.
@@ -181,7 +185,9 @@ A API aplica o isolamento na aplicação e usa SQLite em modo WAL em disco local
 
 ## Autoria e contribuições
 
-Desenvolvido por [Rafael Marques](https://github.com/Rafaelvsmarques) · [Portfólio](https://rafaelvsmarques.github.io/)
+**Coordenação e responsabilidade pelo projeto:** [Rafael Marques](https://github.com/Rafaelvsmarques) · [Portfólio](https://rafaelvsmarques.github.io/).
+
+**Colaboração técnica assistida por IA:** MPB (integração inicial), agentes especializados em identidade, segurança, conhecimento, FinOps, gateway, agentes/MCP, interface e validação, além das revisões técnica e de portfólio. Os papéis identificam a participação na equipe automatizada, não pessoas ou uma empresa contratada. O histórico Git preserva as contribuições originais.
 
 O repositório está publicado para avaliação do portfólio; não há licença própria de distribuição declarada. Consulte [licenças e proveniência](docs/LICENCAS.md).
 

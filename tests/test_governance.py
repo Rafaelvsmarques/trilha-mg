@@ -471,3 +471,19 @@ def test_operator_only_lists_agents_approved_for_current_policy():
     assert client.get(path, headers=headers()).json() == []
     assert client.get(path, headers=headers("gestor")).json()[0]["status"] == "aprovado"
     assert execute(agent).status_code == 404
+
+
+def test_portal_receipt_export_preserves_signed_pages():
+    assert ask().status_code == 200
+    page = client.get(
+        "/v2/finops/tentativas", params={"mes": s.period()}, headers=headers("auditor")
+    ).json()
+    doc = {key: page[key] for key in ("org", "mes", "moeda", "tentativas")}
+    doc["paginas"] = [page]
+    assert finops.verify_receipt_export(doc, s.digest)
+    assert not finops.verify_receipt_export({**doc, "tentativas": []}, s.digest)
+    assert not finops.verify_receipt_export({**doc, "paginas": []}, s.digest)
+    assert not finops.verify_receipt_export({**doc, "org": "B"}, s.digest)
+    assert not finops.verify_receipt_export(
+        {**doc, "paginas": [{**page, "apos": "alterado"}]}, s.digest
+    )

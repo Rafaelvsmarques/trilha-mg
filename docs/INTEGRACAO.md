@@ -24,7 +24,7 @@ integridade e mantenha as rotas externas desabilitadas. Use dados sintéticos.
   diversos grupos; não somar linhas de rateio como se fossem faturas.
 - `GET /v2/finops`: cotas de unidades e vínculos; o v1 mantém resumo monetário.
 - `GET /v2/finops/tentativas?mes=AAAA-MM&apos=UUID`: página até 200,
-  cursor, HMAC, escopos e tarifa histórica. Tokens observados podem ser
+  cursor assinado, HMAC, escopos e tarifa histórica. O portal conserva as páginas assinadas no JSON; verifique localmente com `python -m trilha check-receipts --file extrato.json` no mesmo ambiente emissor. Tokens observados podem ser
   desconhecidos; contabilizados incluem ajustes documentais. A reserva de
   até 1024 tokens cobre a tentativa generativa, não é medição real.
 - `GET /v2/gateway/catalogo` e `POST /v2/gateway/consultas`: idempotência

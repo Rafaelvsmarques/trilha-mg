@@ -31,6 +31,7 @@ p.add_argument(
         "backup",
         "restore",
         "check",
+        "check-receipts",
         "global-cap",
         "org-budget",
         "orphan-hold",
@@ -71,6 +72,10 @@ elif a.cmd in ["backup", "restore"]:
         check(all(verify(c, row[0]) for row in c.execute("select org from orgs")))
         with sqlite3.connect(dst) as out:
             c.backup(out)
+    print("ok")
+elif a.cmd == "check-receipts":
+    check(a.file and a.file.is_file())
+    check(finops.verify_receipt_export(json.loads(a.file.read_text()), digest))
     print("ok")
 elif a.cmd == "check":
     doc = json.loads(a.file.read_text())

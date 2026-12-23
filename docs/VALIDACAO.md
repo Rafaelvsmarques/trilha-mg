@@ -194,3 +194,8 @@ recuperada dos logs: 900 s, 17.987 consultas, zero erros, p95 149,47 ms
   de nova aprovação quando a política muda.
 - Suíte local completa com os três GGUF reais: 155 testes aprovados,
   zero falhas e zero skips (1 aviso de depreciação).
+
+## Correções de revisão e extratos autenticados
+
+- A exportação de recibos preserva páginas assinadas, escopo e cursores; `check-receipts` verifica assinaturas, sequência e total. O portal impede aprovação de revisão que não seja a última.
+- Suíte local completa com três modelos GGUF reais: **156 aprovados, 0 falhas, 0 skips**, 1 aviso de depreciação. Revisão de interface incluída no fluxo remoto.

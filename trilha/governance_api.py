@@ -126,7 +126,7 @@ def ledger(a: Actor, mes: Month, apos: str = ""):
     with db() as c:
         require_current_actor(c, a)
         finops.ensure(c)
-        result = {"org": a[0], **finops.attempt_ledger(c, a[0], mes, apos)}
+        result = {"org": a[0], "apos": apos, **finops.attempt_ledger(c, a[0], mes, apos)}
         signature = digest(result)
         event(
             c,

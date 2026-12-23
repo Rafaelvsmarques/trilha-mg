@@ -378,3 +378,38 @@ def attempt_ledger(c, org, month, after=""):
         "tentativas": data,
         "proximo": data[-1]["job"] if more else None,
     }
+
+
+def verify_receipt_export(doc, signing_digest):
+    """Confere páginas assinadas, escopo, cursor e a cópia consolidada."""
+    import hmac
+
+    try:
+        if not isinstance(doc, dict) or not isinstance(doc["paginas"], list) or not doc["paginas"]:
+            return False
+        cursor, records, seen = "", [], set()
+        for index, original in enumerate(doc["paginas"]):
+            page = dict(original)
+            signature = page.pop("assinatura_hmac")
+            if not isinstance(signature, str) or not hmac.compare_digest(
+                signature, signing_digest(page)
+            ):
+                return False
+            if (
+                any(page[key] != doc[key] for key in ("org", "mes", "moeda"))
+                or page["apos"] != cursor
+            ):
+                return False
+            if not isinstance(page["tentativas"], list):
+                return False
+            records.extend(page["tentativas"])
+            cursor = page["proximo"]
+            if index + 1 < len(doc["paginas"]):
+                if not isinstance(cursor, str) or not cursor or cursor in seen:
+                    return False
+                seen.add(cursor)
+            elif cursor is not None:
+                return False
+        return doc["tentativas"] == records
+    except (KeyError, TypeError, ValueError):
+        return False

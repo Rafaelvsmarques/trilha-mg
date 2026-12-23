@@ -140,6 +140,7 @@ def test_ui():
                 with p.expect_download() as attempts:
                     p.click("#attempt-export")
                 assert attempts.value.suggested_filename.startswith("tentativas-")
+                cli("check-receipts", "--file", str(attempts.value.path()))
                 with p.expect_download() as event:
                     p.click("#download")
                 cli("check", "--file", str(event.value.path()))

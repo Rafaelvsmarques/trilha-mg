@@ -200,7 +200,8 @@ async function refresh() {
   for (const v of versions) {
     const actions = {};
     const current = v.policy === panel.version;
-    if (r === "revisor" && v.status === "rascunho" && current) actions.Aprovar = async () => {
+    const latest = Math.max(...versions.filter(a => a.id === v.id).map(a => a.version)) === v.version;
+    if (r === "revisor" && v.status === "rascunho" && current && latest) actions.Aprovar = async () => {
       await api("v2/agentes/" + v.id + "/" + v.version + "/aprovar", "PUT"); await refresh();
     };
     if (r === "gestor" && v.status !== "revogado") actions.Revogar = async () => {
@@ -210,7 +211,7 @@ async function refresh() {
       el("agent-id").value = v.id; el("agent-prev").value = Math.max(...versions.filter(a => a.id === v.id).map(a => a.version));
       el("agent-name").value = v.name; el("agent-tool").value = v.tool; el("agent-name").focus();
     };
-    const status = !current && v.status !== "revogado" ? v.status + " · política desatualizada; crie nova versão" : v.status;
+    const status = !current && v.status !== "revogado" ? v.status + " · política desatualizada; " + (r === "gestor" ? "crie nova versão" : "solicite nova versão ao gestor") : v.status;
     item("agent-list", v.name + " · v" + v.version + " · " + status + " · " + v.tool, actions);
   }
   const selectedAgent = el("agent-select").value;
@@ -335,14 +336,23 @@ el("groups-form").onsubmit = run(async () => {
   el("notice").textContent = "Grupos salvos.";
 });
 el("attempt-export").onclick = run(async () => {
-  let cursor = "", records = [];
+  let cursor = "", org = null;
+  const mes = panel.mes, records = [], pages = [], seen = new Set();
   do {
-    const data = await api("v2/finops/tentativas?mes=" + encodeURIComponent(panel.mes) + "&apos=" + encodeURIComponent(cursor));
-    records.push(...data.tentativas); cursor = data.proximo;
+    const data = await api("v2/finops/tentativas?mes=" + encodeURIComponent(mes) + "&apos=" + encodeURIComponent(cursor));
+    if (data.apos !== cursor || data.mes !== mes || data.moeda !== "BRL" ||
+        (org !== null && data.org !== org) || !data.assinatura_hmac)
+      throw Error("Extrato divergente; repita a exportação.");
+    org = data.org;
+    pages.push(data);
+    records.push(...data.tentativas);
+    cursor = data.proximo;
+    if (cursor && seen.has(cursor)) throw Error("Cursor repetido.");
+    seen.add(cursor);
   } while (cursor);
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({mes:panel.mes, moeda:"BRL", tentativas:records}, null, 2)], {type:"application/json"}));
-  a.download = "tentativas-" + panel.mes + ".json"; a.click();
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({org, mes, moeda:"BRL", tentativas:records, paginas:pages}, null, 2)], {type:"application/json"}));
+  a.download = "tentativas-" + mes + ".json"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   el("notice").textContent = "Recibos preparados para download.";
 });

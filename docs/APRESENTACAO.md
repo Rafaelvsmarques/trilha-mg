@@ -2,6 +2,12 @@
 
 **Projeto independente de portfólio profissional · Rafael Marques**
 
+Idealização, gestão da equipe de agentes de IA, coordenação técnica,
+priorização, integração e critérios de aceite. Colaboração assistida:
+MPB (integração inicial), agentes de identidade e segurança, conhecimento,
+FinOps, gateway, interface, agentes/MCP e revisão técnica e de portfólio.
+São papéis de assistência por IA, não uma equipe humana contratada.
+
 O Trilha MG é um laboratório de governança de inteligência artificial aplicado a cenários fictícios de atendimento público. Seu diferencial não é simplesmente gerar respostas: é limitar quando a IA pode ser acionada, controlar o consumo, proteger a informação e preservar a revisão humana.
 
 **Status:** demonstração técnica, não sistema oficial de governo, contratação, homologação ou serviço de produção. O projeto pode ser apresentado sem chave de provedor, assinatura paga ou dados reais.
@@ -37,7 +43,7 @@ As camadas compartilham o banco local e as transações de laboratório; não re
 
 ## Demonstração ao vivo (7–10 minutos)
 
-**Preparação:** instalar Python 3.12 e dependências conforme o [README](../README.md). Abrir terminal fora do compartilhamento de tela, iniciar `python scripts/demo.py` e acessar http://127.0.0.1:8000. Usar exclusivamente o ambiente sintético. Não exibir tokens, chaves, terminais com credenciais ou dados reais.
+**Preparação:** instalar Python 3.12 e dependências conforme o [README](../README.md). Abrir terminal fora do compartilhamento de tela, iniciar `python scripts/demo.py` e acessar http://127.0.0.1:8000. Usar exclusivamente o ambiente sintético. Não exibir tokens, chaves, terminais com credenciais ou dados reais. Antes da primeira consulta, entre como gestor e configure grupos/cotas no ambiente descartável, se esse for o cenário a demonstrar.
 
 1. **Operador e gateway.** Escolher a rota econômica automática, consultar “Como acompanhar meu protocolo?” e apresentar o rascunho, o código e a movimentação do saldo. A tarifa é demonstrativa.
 2. **Proteção e intervenção humana.** Enviar o exemplo fictício “Corrigir cadastro com CPF 000.000.000-00”; mostrar a retenção sem chamada ao gerador. Entrar como revisor e mostrar o fluxo de revisão.
@@ -54,7 +60,7 @@ Pesos GGUF são opcionais; a demonstração padrão não depende deles.
 
 - [CI de governança](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698592): 151 testes aprovados e 3 ignorados por GGUF opcional, além de interface (Chromium/axe) e Docker real.
 - [Carga R37](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698510): ensaio sintético concluído: 17.961 classificações em 900 s, 0 erros e p95 31,19 ms.
-- [Validação técnica e histórico](VALIDACAO.md): 154 testes locais no núcleo de governança com três modelos GGUF reais; metodologia, ressalvas e resultados históricos.
+- [Validação técnica e histórico](VALIDACAO.md): 154 testes locais no núcleo integrado e 156 na manutenção posterior, com três modelos GGUF reais; metodologia, ressalvas e resultados históricos.
 - [Integração: configuração, agentes e FinOps](INTEGRACAO.md) · [Segurança](../SECURITY.md) · [Matriz interna de requisitos](REQUISITOS.md) · [Licenças e proveniência](LICENCAS.md).
 
 **Não declarar:** precisão universal, conformidade LGPD ou WCAG certificada, SLA, região de processamento comprovada em fornecedor real, isolamento físico, RAG federado, faturamento comercial, direitos de revenda ou homologação por instituição pública. O conjunto de requisitos é uma matriz interna de engenharia, não edital ou avaliação oficial.
