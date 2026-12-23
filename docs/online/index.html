@@ -33,18 +33,41 @@
   <article><span>Decisões</span><output id="jobs">—</output><small id="review-count">—</small></article>
 </div>
 <div class="meter"><label for="utilization">Utilização</label><progress id="utilization" max="100" value="0"></progress><output id="percent">0%</output></div>
-<article aria-labelledby="monthly-example" style="margin-bottom:24px">
-  <h2 id="monthly-example">Cenário mensal ilustrativo</h2>
-  <p><strong>Orçamento: R$ 1.500,00</strong> · <strong>Consumo estimado: R$ 1.100,00</strong> · <strong>Saldo: R$ 400,00</strong></p>
-  <p>Exemplo de 50.000 classificações: 40.000 via SVM a R$ 0,02 e 10.000 via regressão logística a R$ 0,03. São tarifas fictícias da demonstração, não preços de mercado, cotação ou gastos reais. Esta projeção não altera o saldo nem os eventos da sessão.</p>
+<article class="evaluation-panel" aria-labelledby="monthly-example">
+  <div class="evaluation-heading"><div><h2 id="monthly-example">Simulador financeiro</h2><p class="hint">Projeção mensal independente. Não altera os eventos, os limites ou o saldo da sessão de teste.</p></div><span class="evaluation-tag">Dados sintéticos</span></div>
+  <div class="projection-fields">
+    <label>Orçamento mensal (R$)<input id="projection-budget" type="number" min="0" max="1000000" step="0.01" value="1500"></label>
+    <label>Classificações mensais<input id="projection-count" type="number" min="0" max="1000000" step="1" value="50000"></label>
+    <label>Percentual via SVM (%)<input id="projection-share" type="number" min="0" max="100" step="1" value="80"></label>
+  </div>
+  <div class="projection-summary" aria-live="polite">
+    <div><span>Consumo projetado</span><output id="projection-used">R$ 1.100,00</output></div>
+    <div><span>Saldo projetado</span><output id="projection-available">R$ 400,00</output></div>
+    <div><span>Utilização projetada</span><output id="projection-utilization">73,3%</output></div>
+  </div>
+  <p id="projection-breakdown" class="hint">40.000 SVM × R$ 0,02 + 10.000 regressão logística × R$ 0,03.</p>
+  <p id="projection-status" class="projection-status" role="status">Faixa de atenção: 50% atingidos.</p>
+  <p class="hint">As tarifas são fictícias, não preços de mercado ou proposta comercial. A projeção pressupõe classificações faturáveis. O teto de teste do órgão permanece reduzido para demonstrar bloqueios rapidamente.</p>
   <details><summary>Como usar em 3 minutos</summary>
     <ol>
       <li><strong>Operador:</strong> processe o exemplo Permitido; confira o custo e repita a mesma chave para demonstrar que não há cobrança duplicada.</li>
-      <li><strong>Revisor:</strong> volte ao Operador, selecione Dado restrito ou Injeção, processe e depois alterne para Revisor para conferir a fila. Não insira dados pessoais reais.</li>
-      <li><strong>Gestor:</strong> ajuste as cotas ou modelos autorizados e teste uma nova consulta como Operador. O orçamento reduzido da sessão facilita demonstrar o bloqueio por limite.</li>
+      <li><strong>Revisor:</strong> no Operador, selecione Dado restrito ou Injeção e processe. Alterne para Revisor e confira a fila. Não insira dados pessoais reais.</li>
+      <li><strong>Gestor:</strong> reduza a cota para o valor já consumido, sem alterar o modelo permitido; como Operador, faça uma consulta com nova chave e observe o bloqueio.</li>
       <li><strong>Auditor:</strong> confira os eventos, verifique a integridade e exporte o extrato fictício. A chave é válida apenas nesta sessão.</li>
     </ol>
     <p>Use o seletor de organização para verificar a separação entre órgãos, ou Reiniciar sessão para começar novamente.</p>
+  </details>
+  <details><summary>Roteiro de avaliação técnica (Batalha de IA)</summary>
+    <p>Referência: regulamento v6.2, roteiros da seção 5 e Anexo B. Os perfis e dados desta página são fictícios; os itens abaixo são uma orientação de avaliação, não comprovação integral do regulamento.</p>
+    <dl class="evaluation-routes">
+      <dt>1 · Identidade e tenants</dt><dd>Alterne Órgão A/B e os quatro perfis. Verifique que os históricos e saldos são distintos. SSO/MFA corporativo não é demonstrado nesta página.</dd>
+      <dt>2 · Controle de consumo</dt><dd>Teste os custos de R$ 0,02 e R$ 0,03, repetição idempotente, cota e bloqueio. Use o simulador para variar orçamento, volume e mix. O Anexo B prevê teto equivalente a US$ 100, cotas de US$ 5/15/60 e alertas de 50/80/90/100%; a sessão tem limites reduzidos, não cotas dimensionais completas.</dd>
+      <dt>3 · Gateway e desktop</dt><dd>No Órgão B, selecione regressão logística e confira a negação. Há dois classificadores nesta página; o repositório também contém gateway/API e três GGUF opcionais. Cliente desktop e egress corporativo exigem ambiente autorizado.</dd>
+      <dt>4 · Auditoria e guardrails</dt><dd>Processe os três exemplos, confira custo e motivo, exporte e valide a trilha como Auditor. A evidência é HMAC local de sessão, não auditoria imutável institucional. Use os testes do repositório para massas maiores.</dd>
+      <dt>5 · Conhecimento</dt><dd>O catálogo desta página é literal e sintético. ACL documental, revogação e exclusão estão no backend; conectores de origem reais não são demonstrados aqui.</dd>
+      <dt>6 · Agentes e continuidade</dt><dd>Crie agente como Gestor, aprove como Revisor e execute como Operador; altere a política para invalidar aprovação. Testes locais de carga, backup e restauração estão no repositório; fallback entre regiões reais não é comprovado.</dd>
+    </dl>
+    <p><a href="https://github.com/Rafaelvsmarques/trilha-mg/blob/main/docs/AVALIACAO.md">Matriz e roteiro técnico</a> · <a href="https://github.com/Rafaelvsmarques/trilha-mg/blob/main/docs/APRESENTACAO.md">Apresentação e evidências</a> · <a href="https://github.com/Rafaelvsmarques/trilha-mg/blob/main/docs/INTEGRACAO.md">Integração e API</a> · <a href="https://github.com/Rafaelvsmarques/trilha-mg/actions">Testes automatizados</a></p>
   </details>
 </article>
 <div class="workspace-heading"><h2 class="section-title">Operações e governança</h2><p>Os controles abaixo acompanham o perfil selecionado.</p></div>
@@ -69,4 +92,5 @@
 <footer><div><strong>Trilha MG</strong><p>Rafael Marques · Idealizador e coordenador técnico. Desenvolvimento com assistência de IA.</p></div><p>Projeto independente para portfólio e avaliação; não é serviço oficial ou homologado pela Prodemge.</p></footer>
 </main>
 <script type="module" src="app.mjs"></script>
+<script type="module" src="projection-ui.mjs"></script>
 </body></html>

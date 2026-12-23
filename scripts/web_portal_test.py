@@ -32,6 +32,23 @@ def main():
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             page.get_by_text("Laboratório pronto.", exact=False).wait_for()
+            # The projection is distinct from the operational ledger.
+            before = page.locator("#used").inner_text()
+            page.locator("#projection-budget").fill("1000")
+            page.get_by_text("Projeção acima do orçamento", exact=False).wait_for()
+            assert "100,00" in page.locator("#projection-available").inner_text()
+            page.locator("#projection-budget").fill("0")
+            assert page.locator("#projection-utilization").inner_text() == "Não aplicável"
+            page.locator("#projection-budget").fill("1500")
+            page.locator("#projection-count").fill("1000")
+            page.locator("#projection-share").fill("0")
+            assert "30,00" in page.locator("#projection-used").inner_text()
+            page.locator("#projection-count").fill("50000")
+            page.locator("#projection-share").fill("80")
+            assert page.locator("#used").inner_text() == before
+            page.get_by_text("Roteiro de avaliação técnica (Batalha de IA)", exact=True).click()
+            page.get_by_text("1 · Identidade e tenants", exact=True).wait_for()
+            page.get_by_text("Roteiro de avaliação técnica (Batalha de IA)", exact=True).click()
             page.get_by_role("button", name="Processar consulta").click()
             page.get_by_text("Rascunho autorizado", exact=True).first.wait_for()
             page.get_by_role("button", name="Repetir mesma chave").click()
