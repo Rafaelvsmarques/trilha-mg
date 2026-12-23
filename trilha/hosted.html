@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trilha MG | Acesso reservado ao laboratório Python</title><link rel="stylesheet" href="/ui.css"></head>
+<body>
+<header><div><a href="/acesso" class="wordmark">Trilha MG</a><span>Rafael Marques · Laboratório independente</span></div></header>
+<main id="main"><h1>Acesso reservado ao backend Python</h1>
+<p>Ambiente sintético, temporário e compartilhado pelos avaliadores autorizados. Não use dados reais. A demonstração pública sem conta continua disponível no <a href="https://rafaelvsmarques.github.io/labs/trilha-mg/">portfólio</a>.</p>
+<form id="access"><h2>Gerar token de avaliação</h2>
+<label>Chave de acesso<input type="password" id="key" required minlength="32" maxlength="256" autocomplete="off"></label>
+<label>Órgão fictício<select id="org"><option>A</option><option>B</option></select></label>
+<label>Perfil<select id="role"><option>operador</option><option>revisor</option><option>gestor</option><option>auditor</option></select></label>
+<button>Gerar token temporário</button></form>
+<p id="message" role="status"></p>
+<section id="result" hidden><label>Token válido por 15 minutos<textarea readonly id="token"></textarea></label><p>Copie o token e cole no campo de acesso do <a href="/">console Python</a>. Não compartilhe a chave nem o token.</p></section>
+</main><script src="/acesso.js" defer></script></body></html>
