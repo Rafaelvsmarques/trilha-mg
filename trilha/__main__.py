@@ -9,8 +9,10 @@ from pathlib import Path
 
 import jwt
 
+from . import agents, finops
 from .auth import demo
 from .finops import ensure as ensure_finops
+from .model_registry import MODELS
 from .modulos.conhecimento import ensure as ensure_knowledge
 from .store import ROOT, create_org, db, digest, event, init, now, one, uid, verify
 
@@ -29,17 +31,24 @@ p.add_argument(
         "backup",
         "restore",
         "check",
+        "global-cap",
+        "org-budget",
+        "orphan-hold",
     ],
 )
 p.add_argument("--org", default="A")
 p.add_argument("--role", choices=["gestor", "operador", "auditor", "revisor"], default="operador")
 p.add_argument("--sub")
-p.add_argument("--route", choices=["ollama", "gguf", "openai"])
+p.add_argument("--route", choices=["ollama", "openai", *MODELS])
 p.add_argument("--model")
 p.add_argument("--region")
 p.add_argument("--price", type=int)
 p.add_argument("--file", type=Path)
 p.add_argument("--cap", type=int, default=1000000)
+p.add_argument("--mes")
+p.add_argument("--job")
+p.add_argument("--evidence-ref")
+p.add_argument("--confirm-offline", action="store_true")
 a = p.parse_args()
 o = a.org
 
@@ -73,6 +82,51 @@ else:
         if a.cmd == "create":
             check(not one(c, "select org from orgs where org=?", o) and 0 < a.cap <= 1000000)
             create_org(c, o, a.cap)
+        elif a.cmd == "global-cap":
+            check(a.mes and re.fullmatch(r"20[0-9]{2}-(0[1-9]|1[012])", a.mes))
+            finops.ensure(c)
+            try:
+                finops.set_global_cap(c, a.mes, a.cap)
+            except ValueError:
+                check(False)
+            # Registro administrativo global sem expor totais de outros tenants na API.
+            for org_row in c.execute("select org from orgs where active").fetchall():
+                event(c, org_row["org"], "console", "teto_central_configurado", mes=a.mes)
+            print("ok")
+        elif a.cmd == "org-budget":
+            check(0 < a.cap <= finops.MAX_BUDGET)
+            check(one(c, "select active from orgs where org=?", o).get("active"))
+            from .store import period
+
+            check(
+                one(
+                    c,
+                    "select coalesce(sum(hold+cost),0) as n from jobs where org=? and month=?",
+                    o,
+                    period(),
+                )["n"]
+                <= a.cap
+            )
+            c.execute(
+                "update orgs set cap=?,ceiling=?,version=version+1 where org=?", (a.cap, a.cap, o)
+            )
+            event(c, o, "console", "teto_institucional", limite=a.cap)
+            print("ok")
+        elif a.cmd == "orphan-hold":
+            # Só para manutenção offline, após confirmar a ausência de execução
+            # em todos os workers e a interrupção da chamada ao fornecedor.
+            check(a.confirm_offline and a.job and a.evidence_ref)
+            check(re.fullmatch(r"[A-Za-z0-9._-]{1,64}", a.evidence_ref))
+            job = one(c, "select * from jobs where org=? and id=?", o, a.job)
+            check(job and job["status"] == "reservado" and now() - job["created"] > 300)
+            finops.ensure(c)
+            c.execute(
+                "update jobs set status='incerto',reason='recuperacao_offline' where org=? and id=?",
+                (o, a.job),
+            )
+            finops.finish_attempt(c, o, a.job, "incerto")
+            event(c, o, "console", "reserva_orfa", pedido=a.job, referencia=a.evidence_ref)
+            print("Reserva mantida para conciliação documental")
         elif a.cmd == "unbind":
             check(a.sub)
             issuer = "demo" if demo() else os.environ["OIDC_ISSUER"]
@@ -121,8 +175,13 @@ else:
                 re.fullmatch(r"[A-Za-z0-9:/._-]{1,96}", a.model)
                 and re.fullmatch(r"[A-Za-z0-9_-]{1,40}", a.region)
             )
-            if a.route == "gguf":
-                check(a.model == "qwen2.5-0.5b-instruct-q4_k_m" and a.region == "local")
+            if a.route in MODELS:
+                check(a.model == MODELS[a.route]["model"] and a.region == "local")
+                # Migração aditiva para órgãos criados antes do catálogo ampliado.
+                c.execute(
+                    "insert or ignore into routes values(?,?,?,?,?,?,0)",
+                    (o, a.route, "", "", 0, a.price),
+                )
             c.execute(
                 "update routes set model=?,region=?,price=?,expires=?,enabled=1 where org=? and name=?",
                 (a.model, a.region, a.price, now() + 2592000, o, a.route),
@@ -143,6 +202,8 @@ else:
             check(not one(c, "select id from jobs where org=? and hold>0", o))
             ensure_finops(c)
             ensure_knowledge(c)
+            agents.ensure(c)
+            finops.preserve_closed(c, o)
             totals = {
                 table: one(c, f"select count(*) as n from {table} where org=?", o)["n"]
                 for table in [
@@ -152,6 +213,11 @@ else:
                     "finops_bindings",
                     "finops_limits",
                     "finops_job_scopes",
+                    "finops_groups",
+                    "finops_job_groups",
+                    "finops_unit_limits",
+                    "finops_attempts",
+                    "agents_versions",
                     "knowledge_acl",
                     "knowledge_docs",
                     "knowledge_deleted",
@@ -161,6 +227,11 @@ else:
                 "finops_bindings",
                 "finops_limits",
                 "finops_job_scopes",
+                "finops_groups",
+                "finops_job_groups",
+                "finops_unit_limits",
+                "finops_attempts",
+                "agents_versions",
                 "knowledge_acl",
                 "knowledge_docs",
                 "knowledge_deleted",

@@ -27,7 +27,7 @@ class Input(BaseModel):
 class Query(Input):
     finalidade: Literal["atendimento"]
     texto: str = Field(min_length=3, max_length=700)
-    rota: Literal["svm", "logistica", "ollama", "gguf", "openai"]
+    rota: Literal["svm", "logistica", "ollama", "gguf", "openai", "gguf-smol135", "gguf-smol360"]
 
 
 class Decision(Input):
@@ -205,9 +205,13 @@ def _show_after_inference(c, j, a):
 
 @app.post("/v1/consultas")
 def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key")]):
+    return submit_query(q, a, key)
+
+
+def submit_query(q, a, key, fingerprint=None, expected_policy=None):
     allow(a, "operador")
     o, u = a[:2]
-    fp = digest(q.model_dump())
+    fp = fingerprint or digest(q.model_dump())
     i = str(uuid4())
     m = period()
     risk = ai.risk(q.texto)
@@ -223,6 +227,7 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
             return show(old)
         x = org(c, o)
         require(x and x["version"] > 0)
+        require(expected_policy is None or x["version"] == expected_policy, 409)
         dest = next((d for d in catalog(c, o) if d["name"] == q.rota), None)
         finops.ensure(c)
         dimensions = finops.scopes(c, o, u, q.rota)
@@ -238,14 +243,17 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
             status, reason = "revisao", "sem_base"
         else:
             price = dest["price"]
-            hold = price * (1024 if q.rota in ("openai", "ollama", "gguf") else 1)
+            hold = price * (1024 if q.rota in finops.GENERATIVE else 1)
             before = used(c, o, m)
             denied, alerts = finops.assess(c, o, m, dimensions, hold)
+            extended_reason, extended_denied = finops.assess_v2(
+                c, o, m, u, dimensions, hold, q.rota
+            )
             if before + hold > x["cap"]:
                 status, reason, hold = "limite", "saldo", 0
-            elif denied:
-                status, reason, hold = "limite", "cota_dimensional", 0
-                event(c, o, u, "cota_negada", escopos=denied, mes=m, pedido=i)
+            elif denied or extended_reason:
+                status, reason, hold = "limite", extended_reason or "cota_dimensional", 0
+                event(c, o, u, "cota_negada", escopos=denied + extended_denied, mes=m, pedido=i)
             else:
                 for alert in alerts:
                     event(c, o, u, "alerta_dimensional", mes=m, pedido=i, **alert)
@@ -273,6 +281,7 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
             ),
         )
         finops.snapshot(c, o, i, dimensions)
+        finops.snapshot_v2(c, o, i, u, dimensions, dest, m, hold, x["version"])
         j = find(c, o, i)
         record(c, j, "entrada")
         event(
@@ -288,9 +297,24 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
         )
         if not hold:
             return show(j)
+    # Revogação ou mudança de política antes do envio: liberar reserva sem chamada.
+    with db() as c:
+        before_send = find(c, o, i)
+        if before_send["status"] != "reservado":
+            return _show_after_inference(c, before_send, a)
+        if not current_actor(c, a) or org(c, o).get("version") != before_send["policy"]:
+            c.execute(
+                "update jobs set hold=0,status='bloqueado',reason='autorizacao_alterada' where id=?",
+                (i,),
+            )
+            finops.finish_attempt(c, o, i, "cancelado", accounted=0)
+            cancelled = find(c, o, i)
+            record(c, cancelled, "cancelamento")
+            return _show_after_inference(c, cancelled, a)
     inference_start = monotonic()
     try:
-        answer, units = ai.infer(q.rota, topic, j["model"])
+        receipt = ai.infer(q.rota, topic, j["model"])
+        answer, units = receipt
         if type(units) is not int or not 0 < units * price <= hold or not isinstance(answer, str):
             raise ValueError()
     except Exception:
@@ -300,6 +324,8 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
                 (i,),
             )
             j = find(c, o, i)
+            if j["status"] == "incerto":
+                finops.finish_attempt(c, o, i, "incerto")
             record(c, j, "falha")
             event(
                 c,
@@ -327,7 +353,7 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
             or ai.risk(answer) != "comum"
             # O catálogo é a única fonte autorizada deste laboratório.
             # Não há verificador semântico de paráfrases: reter divergências.
-            or (q.rota in ("openai", "ollama", "gguf") and answer.strip() != ai.BASE[topic][1])
+            or (q.rota in finops.GENERATIVE and answer.strip() != ai.BASE[topic][1])
             or org(c, o).get("version") != j["policy"]
         ):
             status, reason, answer = "revisao", "saida_retida", None
@@ -336,6 +362,16 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
         c.execute(
             "update jobs set hold=0,cost=?,units=?,answer=?,status=?,reason=? where id=?",
             (units * price, units, answer, status, reason, i),
+        )
+        finops.finish_attempt(
+            c,
+            o,
+            i,
+            "liquidado",
+            units,
+            units,
+            getattr(receipt, "input_tokens", None),
+            getattr(receipt, "output_tokens", None),
         )
         j = find(c, o, i)
         record(c, j, "liquidacao")
@@ -352,6 +388,8 @@ def query(q: Query, a: Actor, key: Annotated[UUID, Header(alias="Idempotency-Key
             latencia_ms=round((monotonic() - inference_start) * 1000, 3),
             unidade="token" if q.rota not in ("svm", "logistica") else "classificacao",
             unidades=units,
+            tokens_entrada=getattr(receipt, "input_tokens", None),
+            tokens_saida=getattr(receipt, "output_tokens", None),
             resultado=status,
         )
         return _show_after_inference(c, j, a)
@@ -454,7 +492,9 @@ def review(d: Decision, a: Actor):
 class Policy(Input):
     limite: int = Field(strict=True, gt=0, le=MAX)
     versao: int
-    habilitar: list[Literal["svm", "logistica", "openai", "ollama", "gguf"]]
+    habilitar: list[
+        Literal["svm", "logistica", "openai", "ollama", "gguf", "gguf-smol135", "gguf-smol360"]
+    ]
 
 
 @app.put("/v1/politica")
@@ -557,15 +597,16 @@ def reconcile(id: UUID, unidades: int, a: Actor):
     with db() as c:
         require_current_actor(c, a)
         j = find(c, a[0], id)
-        require(
-            j["status"] == "incerto" or (j["status"] == "reservado" and now() - j["created"] > 300),
-            409,
-        )
+        # O tempo decorrido não prova que uma chamada terminou. Reservas órfãs
+        # só passam a incertas no console offline após parar todos os workers.
+        require(j["status"] == "incerto", 409)
         require(0 <= unidades * j["price"] <= j["hold"], 422)
         c.execute(
             "update jobs set units=?,cost=price*?,hold=0,status='conciliado',reason='manual' where id=?",
             (unidades, unidades, j["id"]),
         )
+        finops.ensure(c)
+        finops.finish_attempt(c, a[0], j["id"], "conciliado", accounted=unidades)
         record(c, find(c, a[0], id), "conciliacao", a[1])
     return {"ok": True}
 
@@ -646,6 +687,16 @@ def finops_binding(user: str, binding: Binding, a: Actor):
             ),
             404,
         )
+        # Uma chamada v1 pode atualizar as outras dimensões, mas nunca
+        # remover grupos v2 implicitamente ou trocar o grupo primário.
+        if one(c, "select scope from finops_groups where org=? and actor=?", o, user):
+            primary = one(
+                c,
+                "select scope from finops_bindings where org=? and actor=? and dimension='grupo'",
+                o,
+                user,
+            )
+            require(primary and primary["scope"] == binding.grupo, 409)
         # Impede troca de classificação contábil após consumo/reserva no mesmo mês.
         require(not finops.usage(c, o, period(), "usuario", user), 409)
         for dimension, scope in binding.model_dump().items():
@@ -680,6 +731,12 @@ def finops_limit(limit: ScopeLimit, a: Actor):
                     o,
                     limit.dimension,
                     limit.scope,
+                )
+                or (
+                    limit.dimension == "grupo"
+                    and one(
+                        c, "select scope from finops_groups where org=? and scope=?", o, limit.scope
+                    )
                 ),
                 404,
             )
@@ -855,3 +912,9 @@ def portability_export(a: Actor):
             _knowledge_error(exc)
         event(c, *a[:2], "portabilidade_exportacao", quantidades=bundle["manifest"]["counts"])
         return bundle
+
+
+# Rotas aditivas registradas após a construção do núcleo v1.
+from .b02 import router as b02_router  # noqa: E402
+
+app.include_router(b02_router)

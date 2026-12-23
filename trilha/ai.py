@@ -10,6 +10,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.svm import LinearSVC
 
+from .inference import Receipt, receipt
+from .model_registry import MODELS
 from .modulos.seguranca import classify_risk
 
 BASE = {
@@ -66,7 +68,7 @@ def classify(text, name):
 def infer(route, topic, version):
     ref = BASE[topic][1]
     if route in ("svm", "logistica"):
-        return ref, 1
+        return Receipt(ref, 1)
     msg = [
         dict(
             role="system",
@@ -74,9 +76,11 @@ def infer(route, topic, version):
         ),
         dict(role="user", content=ref),
     ]
-    if route == "gguf":
+    if route in MODELS:
         from .local import generate
 
+        if version != MODELS[route]["model"]:
+            raise ValueError("Modelo divergente")
         return generate(msg, version)
     with httpx.Client(timeout=15, trust_env=False) as c:
         if route == "ollama":
@@ -91,7 +95,12 @@ def infer(route, topic, version):
             )
             r.raise_for_status()
             d = r.json()
-            return d["message"]["content"], d["prompt_eval_count"] + d["eval_count"]
+            return receipt(
+                d["message"]["content"],
+                d["prompt_eval_count"] + d["eval_count"],
+                d["prompt_eval_count"],
+                d["eval_count"],
+            )
         r = c.post(
             "https://api.openai.com/v1/chat/completions",
             headers={"Authorization": "Bearer " + os.environ["OPENAI_API_KEY"]},
@@ -99,7 +108,12 @@ def infer(route, topic, version):
         )
         r.raise_for_status()
         d = r.json()
-        return d["choices"][0]["message"]["content"], d["usage"]["total_tokens"]
+        return receipt(
+            d["choices"][0]["message"]["content"],
+            d["usage"]["total_tokens"],
+            d["usage"].get("prompt_tokens"),
+            d["usage"].get("completion_tokens"),
+        )
 
 
 def probe(route, version):
@@ -108,12 +122,13 @@ def probe(route, version):
         if classify("acompanhar protocolo", route) != "protocolo":
             raise ValueError("Modelo indisponível")
         return
-    if route == "gguf":
-        from .local import MODEL, load
+    if route in MODELS:
+        from .local import LOCK, load
 
-        if version != MODEL:
+        if version != MODELS[route]["model"]:
             raise ValueError("Modelo divergente")
-        load()
+        with LOCK:
+            load(version)
         return
     with httpx.Client(timeout=5, trust_env=False) as c:
         if route == "ollama":

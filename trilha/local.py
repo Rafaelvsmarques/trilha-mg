@@ -1,31 +1,43 @@
-"""Adaptador opcional. Carrega somente o artefato conhecido e verificado."""
+"""Adaptador opcional. Carrega somente os artefatos conhecidos e verificados."""
 
 import hashlib
 import os
 import threading
 from functools import lru_cache
+from pathlib import Path
+
+from .inference import receipt
+from .model_registry import MODELS
 
 LOCK = threading.Lock()
-MODEL = "qwen2.5-0.5b-instruct-q4_k_m"
+MODEL = MODELS["gguf"]["model"]
 
 
-@lru_cache
-def load():
+@lru_cache(maxsize=1)
+def load(version=MODEL):
     from llama_cpp import Llama
 
-    path = os.environ["GGUF_PATH"]
-    with open(path, "rb") as f:
-        if (
-            hashlib.file_digest(f, "sha256").hexdigest()
-            != "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
-        ):
+    spec = next((item for item in MODELS.values() if item["model"] == version), None)
+    if not spec:
+        raise ValueError("Modelo não autorizado")
+    path = (
+        Path(os.environ["GGUF_PATH"])
+        if version == MODEL and os.getenv("GGUF_PATH")
+        else Path(os.getenv("GGUF_MODEL_DIR", "data/models")) / spec["file"]
+    )
+    with path.open("rb") as f:
+        if hashlib.file_digest(f, "sha256").hexdigest() != spec["sha256"]:
             raise ValueError("Arquivo divergente")
-    return Llama(model_path=path, n_ctx=1024, n_threads=2, verbose=False, chat_format="chatml")
+    return Llama(model_path=str(path), n_ctx=1024, n_threads=2, verbose=False, chat_format="chatml")
 
 
 def generate(messages, version):
-    if version != MODEL:
-        raise ValueError("Modelo não autorizado")
+    # Limita um carregamento simultâneo no laboratório e mantém a mesma janela de custo.
     with LOCK:
-        d = load().create_chat_completion(messages=messages, max_tokens=100, temperature=0)
-    return d["choices"][0]["message"]["content"], d["usage"]["total_tokens"]
+        d = load(version).create_chat_completion(messages=messages, max_tokens=100, temperature=0)
+    return receipt(
+        d["choices"][0]["message"]["content"],
+        d["usage"]["total_tokens"],
+        d["usage"].get("prompt_tokens"),
+        d["usage"].get("completion_tokens"),
+    )

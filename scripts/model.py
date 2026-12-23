@@ -1,5 +1,6 @@
-"""Instala o GGUF opcional em data/models e só o ativa após validar SHA-256."""
+"""Instala GGUF opcional, verifica SHA-256 e registra somente após validação."""
 
+import argparse
 import hashlib
 import os
 import shutil
@@ -9,52 +10,64 @@ import urllib.request
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-folder = Path("data/models")
-folder.mkdir(parents=True, exist_ok=True)
-version = "qwen2.5-0.5b-instruct-q4_k_m"
-path = folder / (version + ".gguf")
-expected = "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+# Execução como python scripts/model.py, sem instalação editável.
+# O diretório raiz é o projeto de laboratório.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from trilha.model_registry import MODELS  # noqa: E402
 
 
-def validate(file):
+def validate(file, expected):
     with file.open("rb") as f:
         if hashlib.file_digest(f, "sha256").hexdigest() != expected:
             raise SystemExit("Modelo inválido. Verifique a origem.")
 
 
-if not path.exists():
-    with TemporaryDirectory(dir=folder) as tmp:
-        part = Path(tmp) / path.name
-        with (
-            urllib.request.urlopen(
-                "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/" + path.name,
-                timeout=60,
-            ) as response,
-            part.open("wb") as f,
-        ):
-            shutil.copyfileobj(response, f)
-        validate(part)
-        part.replace(path)
-validate(path)
-env = {**os.environ, "TRILHA_DIR": "data/laboratorio"}
-if not Path("data/laboratorio/app.db").exists():
-    subprocess.run([sys.executable, "-m", "trilha", "init"], env=env, check=True)
-subprocess.run(
-    [
-        sys.executable,
-        "-m",
-        "trilha",
-        "register",
-        "--route",
-        "gguf",
-        "--model",
-        version,
-        "--region",
-        "local",
-        "--price",
-        "10",
-    ],
-    env=env,
-    check=True,
-)
-print("Modelo registrado no laboratório. Reinicie scripts/demo.py.")
+def install(route, folder, env):
+    spec = MODELS[route]
+    path = folder / spec["file"]
+    if not path.exists():
+        with TemporaryDirectory(dir=folder) as tmp:
+            part = Path(tmp) / path.name
+            url = f"https://huggingface.co/{spec['repo']}/resolve/{spec['revision']}/{path.name}"
+            with urllib.request.urlopen(url, timeout=60) as response, part.open("wb") as f:
+                shutil.copyfileobj(response, f)
+            validate(part, spec["sha256"])
+            part.replace(path)
+    validate(path, spec["sha256"])
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "trilha",
+            "register",
+            "--route",
+            route,
+            "--model",
+            spec["model"],
+            "--region",
+            "local",
+            "--price",
+            "10",
+        ],
+        env=env,
+        check=True,
+    )
+    print("Modelo verificado e registrado:", spec["model"])
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--all", action="store_true", help="Instala os três GGUF de laboratório")
+    p.add_argument("--route", choices=tuple(MODELS), default="gguf")
+    args = p.parse_args()
+    folder = Path("data/models")
+    folder.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "TRILHA_DIR": "data/laboratorio"}
+    if not Path("data/laboratorio/app.db").exists():
+        subprocess.run([sys.executable, "-m", "trilha", "init"], env=env, check=True)
+    for route in MODELS if args.all else [args.route]:
+        install(route, folder, env)
+
+
+if __name__ == "__main__":
+    main()
