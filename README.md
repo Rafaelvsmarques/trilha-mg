@@ -4,7 +4,7 @@
 
 Python 3.12 · FastAPI · SQLite · scikit-learn · llama.cpp · MCP
 
-[Começar](#instalação-local) · [Apresentação institucional](docs/APRESENTACAO.md) · [Roteiro de demonstração](#roteiro-de-demonstração) · [Evidências](docs/VALIDACAO.md) · [API e integração](docs/INTEGRACAO.md) · [Segurança](SECURITY.md)
+[Experimentar online](https://rafaelvsmarques.github.io/labs/trilha-mg/) · [Começar](#instalação-local) · [Apresentação institucional](docs/APRESENTACAO.md) · [Roteiro de demonstração](#roteiro-de-demonstração) · [Evidências](docs/VALIDACAO.md) · [API e integração](docs/INTEGRACAO.md) · [Segurança](SECURITY.md)
 
 **Rafael Marques — idealizador, coordenador técnico e gestor da equipe de agentes de IA.** Definição de escopo, priorização, integração, critérios de aceite e acompanhamento da entrega; desenvolvimento e revisão com assistência de IA.
 
