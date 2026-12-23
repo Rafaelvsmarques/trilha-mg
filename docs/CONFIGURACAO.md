@@ -27,7 +27,7 @@ python -m uvicorn trilha.api:app --host 127.0.0.1 --no-access-log
 
 O JWT precisa de iss, aud, iat, exp, sub e org. O perfil é obtido do banco. Para operações de gestor, o provedor deve enviar amr como lista com mfa e auth_time inteiro de até 15 minutos atrás. O núcleo valida formato do órgão, subject não vazio, timestamps inteiros, ordem temporal e lista de métodos de MFA. Validar semântica das claims, processo de obtenção do token, relógio e rotação de chave com o emissor. A chave pública é fixa por configuração. Reiniciar o serviço durante a rotação. Revogação local ocorre na próxima autorização. Não há introspecção remota.
 
-Um órgão novo começa com rotas desabilitadas. Um gestor habilita svm ou logistica. A e B são registros de exemplo. Remova-os em ambiente novo se não forem utilizados. O código do órgão aceita letras maiúsculas, números, hífen e sublinhado. O teto central máximo nesta versão de laboratório é um real por mês por órgão. O gestor local só pode ajustar o limite dentro do teto do próprio órgão.
+Um órgão novo começa com rotas desabilitadas. Um gestor habilita svm ou logistica. A e B são registros de exemplo. Remova-os em ambiente novo se não forem utilizados. O código do órgão aceita letras maiúsculas, números, hífen e sublinhado. O teto padrão v1 é de até um real por mês por órgão. O console B02 permite configurar tetos maiores e um teto central mensal (veja [B02](B02.md)). O gestor local só pode ajustar o limite dentro do teto do próprio órgão.
 
 ## Geradores opcionais
 

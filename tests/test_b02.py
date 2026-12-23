@@ -445,3 +445,16 @@ def test_b02_backup_restore_and_close(tmp_path):
         c.row_factory = sqlite3.Row
         assert c.execute("select count(*) from finops_attempts where org='A'").fetchone()[0] == 0
         assert finops.total_global(c, s.period()) == 20000
+
+
+def test_ledger_envelope_integrity_even_empty():
+    a = client.get(
+        "/v2/finops/tentativas", params={"mes": s.period()}, headers=headers("auditor")
+    ).json()
+    b = client.get(
+        "/v2/finops/tentativas", params={"mes": s.period()}, headers=headers("auditor", "B")
+    ).json()
+    assert a["org"] == "A" and b["org"] == "B"
+    signature = a.pop("assinatura_hmac")
+    assert signature == s.digest(a) and signature != b["assinatura_hmac"]
+    assert a["tentativas"] == b["tentativas"] == []

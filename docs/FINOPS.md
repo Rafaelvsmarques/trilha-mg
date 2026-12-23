@@ -46,8 +46,9 @@ original. Não apaga backups.
 
 Este incremento é para avaliação local: tarifas demonstrativas, cota mensal
 monetária por escopo, uma vinculação por dimensão e isolamento lógico.
-Ainda faltam teto central multi-tenant, múltiplos grupos por usuário,
-cotas de tokens/requisições, períodos configuráveis, impostos/markup,
+O incremento B02 documentado em [B02](B02.md) adiciona teto central,
+grupos múltiplos e cotas de tokens/requisições com testes de laboratório.
+Ainda faltam períodos configuráveis, impostos/markup, integração real de
 fatura do provedor, alertas externos e medições em produção. Não constitui
 comprovação integral do requisito M3. Não use dados reais sem avaliação de
 segurança, privacidade e infraestrutura.

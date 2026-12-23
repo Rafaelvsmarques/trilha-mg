@@ -3,8 +3,11 @@
   <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Trilha MG • Central de IA</title
-  ><link rel="stylesheet" href="/ui.css" />
+  <title>Trilha MG • Central de IA</title>
+  <link rel="stylesheet" href="/ui.css" />
+  </head>
+  <body>
+  <a class="skip-link" href="#main">Pular para o conteúdo</a>
   <header>
     <div>
       <a href="/" class="wordmark"><span class="brand-mark" aria-hidden="true">↗</span><span>Trilha <strong>MG</strong></span></a><span id="identity">Ambiente de avaliação</span>
@@ -127,6 +130,56 @@ Como acompanhar meu protocolo?</textarea
             <label>Aplicação<input id="aplicacao" required maxlength="64" /></label>
           </div>
           <button>Vincular</button>
+        </form>
+      </section>
+      <section id="finops-v2" hidden>
+        <article class="wide">
+          <h2>Controle de requisições e tokens</h2>
+          <p class="muted">Limites de unidades independentes do valor monetário. Tokens desconhecidos não são estimados como uso observado.</p>
+          <div id="unit-list" aria-live="polite"></div>
+          <button id="attempt-export">Exportar tentativas e recibos</button>
+        </article>
+        <form id="unit-form" hidden>
+          <h2>Cotas adicionais</h2>
+          <label>Dimensão<select id="unit-dimension">
+            <option value="usuario">Usuário</option><option value="modelo">Modelo</option>
+            <option value="grupo">Grupo</option><option value="contrato">Contrato</option>
+            <option value="centro_custo">Centro de custo</option><option value="projeto">Projeto</option>
+            <option value="aplicacao">Aplicação</option>
+          </select></label>
+          <label>Identificador<input id="unit-scope" required maxlength="64" /></label>
+          <label>Unidade<select id="unit-type"><option value="requisicao">Requisição</option><option value="token">Token</option><option value="microrreal">Microrreal</option></select></label>
+          <label>Limite<input id="unit-cap" type="number" min="1" max="1000000000000" required /></label>
+          <button>Salvar limite</button>
+        </form>
+        <form id="groups-form" hidden>
+          <h2>Múltiplos grupos</h2>
+          <label>Operador<select id="groups-user" required></select></label>
+          <label>Grupos separados por vírgula<input id="groups-values" maxlength="512" required /></label>
+          <p class="muted">Configure antes da primeira reserva do mês. Defina o vínculo v1 primeiro, se usar outras dimensões.</p>
+          <button>Salvar grupos</button>
+        </form>
+      </section>
+      <section id="agents">
+        <article class="wide">
+          <h2>Agentes aprovados e versões</h2>
+          <p class="muted">Ferramentas locais em modo somente leitura. Nenhuma ferramenta arbitrária ou execução de código.</p>
+          <div id="agent-list" aria-live="polite"></div>
+        </article>
+        <form id="agent-draft" hidden>
+          <h2>Nova versão de agente</h2>
+          <label>Identificador existente (opcional)<input id="agent-id" /></label>
+          <label>Versão anterior<input id="agent-prev" type="number" min="0" value="0" required /></label>
+          <label>Nome<input id="agent-name" minlength="3" maxlength="64" required /></label>
+          <label>Ferramenta<select id="agent-tool"><option value="catalogo">Catálogo literal</option><option value="conhecimento">Conhecimento autorizado (ACL)</option></select></label>
+          <button>Salvar rascunho</button>
+        </form>
+        <form id="agent-run" hidden>
+          <h2>Consultar agente aprovado</h2>
+          <label>Agente<select id="agent-select" required></select></label>
+          <label>Consulta<input id="agent-query" required maxlength="300" /></label>
+          <button>Consultar</button>
+          <div id="agent-output" role="status"></div>
         </form>
       </section>
     </div>

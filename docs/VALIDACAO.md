@@ -139,3 +139,27 @@ O comando python scripts/load.py inicia uma instância descartável por 900 segu
 O GitHub Actions [execução 51001163098](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51001163098), no commit `9271d66`, terminou com sucesso: Ruff, 124 testes e 1 teste GGUF opcional ignorado, JavaScript, Chromium/axe, build Docker e inicialização da imagem. Isso não comprova implantação, saúde por HTTP dentro do contêiner ou validação de infraestrutura institucional. A execução local complementar com GGUF real e o novo teste RSA resultou em 126 aprovados e 1 aviso TestClient/httpx.
 
 O teste RSA adicional usa chaves descartáveis e emissor sintético; valida rejeição de chave, emissor, audiência, tenant, MFA vencido, claims de perfil não vinculadas e revogação. Não representa IdP ou MFA institucional.
+
+## Integração B02 — 22/12/2026
+
+Base exata `10a5f45c6309d9b3f8a6e55618718c9698efc42e` (24 commits,
+main preservada). CI do B01 [51029770170](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51029770170)
+aprovado: 131 testes, 1 GGUF ignorado. Carga R37
+[51029770120](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51029770120)
+recuperada dos logs: 900 s, 17.987 consultas, zero erros, p95 149,47 ms
+(artefato 17536047991). Evidências da base histórica, não da alteração B02.
+
+- Suíte local integrada: 153 passed, zero skips, 1 aviso Starlette/httpx;
+  três modelos GGUF reais verificados por SHA-256; dependências fixadas,
+  `pip check` e Ruff aprovados. Regressões de concorrência 20/50/100,
+  isolamento, idempotência, recibos, conciliação, agentes e recuperação.
+- Carga curta desta integração: 30 s, 600 classificações, zero erros,
+  p95 141,11 ms. Não mede geração de texto ou produção.
+- Revisor independente A10 (assistência por IA): aprovação condicionada
+  de laboratório após reproduzir e corrigir P1; 26 testes aprovados e
+  2 GGUF opcionais ignorados na revisão separada. Não somar suítes.
+- Portal Chromium/axe e Docker reais previstos no CI da branch candidata.
+  O navegador e Docker locais não estavam disponíveis; a validação
+  remota desta nova versão deve ser confirmada antes da integração a main.
+- A carga de 900 s deve ser repetida na branch candidata e os resultados
+  vinculados ao SHA correspondente. Não constitui SLA nem homologação.

@@ -5,7 +5,7 @@ let token = "",
   pending,
   key;
 async function api(path, method = "GET", body, headers = {}) {
-  const res = await fetch("/v1/" + path, {
+  const res = await fetch((path.startsWith("v2/") ? "/" : "/v1/") + path, {
     method,
     headers: {
       Authorization: "Bearer " + token,
@@ -82,9 +82,10 @@ async function refresh() {
     (panel.alerta ? " • Alerta " + panel.alerta + "%" : "");
   const selected = el("route").value;
   el("route").replaceChildren(
+    ...(panel.rotas.some(d => ["svm","logistica"].includes(d.name)) ? [new Option("Auto • rota local econômica", "auto")] : []),
     ...panel.rotas.map((d) => new Option(d.name + " • " + d.region, d.name)),
   );
-  if (panel.rotas.some((d) => d.name === selected))
+  if ([...el("route").options].some((option) => option.value === selected))
     el("route").value = selected;
   if (r === "revisor") {
     el("queue").textContent = "";
@@ -132,6 +133,7 @@ async function refresh() {
     const selectedUser = el("binding-user").value;
     el("binding-user").replaceChildren(...members.filter(m => m.role === "operador" && m.active).map(m => new Option(m.user,m.user)));
     if ([...el("binding-user").options].some(o => o.value === selectedUser)) el("binding-user").value = selectedUser;
+    el("groups-user").replaceChildren(...members.filter(m => m.role === "operador" && m.active).map(m => new Option(m.user,m.user)));
     for (const m of members) {
       const update = async (action) => {
         await api("vinculos/" + m.user + "/" + action, "PUT");
@@ -179,6 +181,39 @@ async function refresh() {
           money(f.hold),
       );
   }
+  el("finance").hidden = !["gestor", "auditor"].includes(r);
+  el("finops-v2").hidden = !["gestor", "auditor"].includes(r);
+  el("unit-form").hidden = r !== "gestor";
+  el("groups-form").hidden = r !== "gestor";
+  if (["gestor", "auditor"].includes(r)) {
+    const data = await api("v2/finops");
+    el("unit-list").replaceChildren();
+    if (!data.cotas.length && !data.grupos.length) el("unit-list").textContent = "Nenhum limite de unidade ou grupo adicional.";
+    for (const q of data.cotas) item("unit-list", q.dimension + " · " + q.scope + " · " + q.unit + ": " + q.consumo + " / " + q.cap);
+    for (const g of data.grupos) item("unit-list", g.actor + " · grupo " + g.scope);
+  }
+  el("agent-draft").hidden = r !== "gestor";
+  el("agent-run").hidden = r !== "operador";
+  const versions = await api("v2/agentes");
+  el("agent-list").replaceChildren();
+  if (!versions.length) el("agent-list").textContent = "Nenhum agente disponível.";
+  for (const v of versions) {
+    const actions = {};
+    if (r === "revisor" && v.status === "rascunho") actions.Aprovar = async () => {
+      await api("v2/agentes/" + v.id + "/" + v.version + "/aprovar", "PUT"); await refresh();
+    };
+    if (r === "gestor" && v.status !== "revogado") actions.Revogar = async () => {
+      await api("v2/agentes/" + v.id + "/" + v.version + "/revogar", "PUT"); await refresh();
+    };
+    if (r === "gestor") actions["Criar nova versão"] = async () => {
+      el("agent-id").value = v.id; el("agent-prev").value = Math.max(...versions.filter(a => a.id === v.id).map(a => a.version));
+      el("agent-name").value = v.name; el("agent-tool").value = v.tool; el("agent-name").focus();
+    };
+    item("agent-list", v.name + " · v" + v.version + " · " + v.status + " · " + v.tool, actions);
+  }
+  const selectedAgent = el("agent-select").value;
+  el("agent-select").replaceChildren(...versions.filter(v => v.status === "aprovado").map(v => new Option(v.name + " v" + v.version, v.id + "/" + v.version)));
+  if ([...el("agent-select").options].some(o => o.value === selectedAgent)) el("agent-select").value = selectedAgent;
 }
 el("login").onsubmit = run(async () => {
   token = el("token").value.trim();
@@ -212,7 +247,7 @@ el("request").onsubmit = run(async () => {
     pending = JSON.stringify(body);
     key = crypto.randomUUID();
   }
-  display(await api("consultas", "POST", body, { "Idempotency-Key": key }));
+  display(await api(body.rota === "auto" ? "v2/gateway/consultas" : "consultas", "POST", body, { "Idempotency-Key": key }));
   pending = null;
   await refresh();
 });
@@ -228,7 +263,7 @@ el("appeal").onclick = run(async () =>
   ),
 );
 el("policy").onsubmit = run(async () => {
-  await api("politica", "PUT", {
+  await api("v2/politica", "PUT", {
     limite: Number(el("cap").value),
     versao: panel.version,
     habilitar: el("models")
@@ -283,4 +318,42 @@ el("scope-export").onclick = run(async () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   el("notice").textContent = "Extrato preparado para download.";
+});
+
+el("unit-form").onsubmit = run(async () => {
+  await api("v2/finops/cotas", "PUT", {dimensao:el("unit-dimension").value, escopo:el("unit-scope").value,
+    unidade:el("unit-type").value, limite:Number(el("unit-cap").value)});
+  await refresh();
+  el("notice").textContent = "Limite salvo.";
+});
+el("groups-form").onsubmit = run(async () => {
+  await api("v2/finops/grupos/" + encodeURIComponent(el("groups-user").value), "PUT",
+    {grupos:el("groups-values").value.split(",").map(v=>v.trim()).filter(Boolean)});
+  await refresh();
+  el("notice").textContent = "Grupos salvos.";
+});
+el("attempt-export").onclick = run(async () => {
+  let cursor = "", records = [];
+  do {
+    const data = await api("v2/finops/tentativas?mes=" + encodeURIComponent(panel.mes) + "&apos=" + encodeURIComponent(cursor));
+    records.push(...data.tentativas); cursor = data.proximo;
+  } while (cursor);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({mes:panel.mes, moeda:"BRL", tentativas:records}, null, 2)], {type:"application/json"}));
+  a.download = "tentativas-" + panel.mes + ".json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  el("notice").textContent = "Recibos preparados para download.";
+});
+el("agent-draft").onsubmit = run(async () => {
+  const id = el("agent-id").value.trim() || crypto.randomUUID();
+  const data = await api("v2/agentes/" + encodeURIComponent(id), "PUT", {versao_anterior:Number(el("agent-prev").value),
+    nome:el("agent-name").value, ferramenta:el("agent-tool").value});
+  el("agent-id").value = data.id; el("agent-prev").value = data.versao; await refresh();
+  el("notice").textContent = "Rascunho aguardando aprovação do revisor.";
+});
+el("agent-run").onsubmit = run(async () => {
+  const value = el("agent-select").value;
+  if (!value) throw Error("Nenhum agente aprovado.");
+  const data = await api("v2/agentes/" + value + "/executar", "POST", {consulta:el("agent-query").value});
+  el("agent-output").textContent = [data.status,...data.resultados.map(d => [d.ref || d.id, d.texto || d.excerpt].join(" · "))].join("\n");
 });

@@ -40,6 +40,12 @@ Consulte o [guia FinOps](docs/FINOPS.md) para configurar vínculos no ambiente
 sintético e exportar extratos. O sistema permanece uma plataforma de avaliação,
 não homologada pela Prodemge.
 
+### Incremento B02 (candidato de laboratório)
+O [guia B02](docs/B02.md) reúne teto multi-tenant, cotas de requisições e tokens,
+grupos múltiplos, extrato de tentativas, gateway local, agentes versionados,
+MCP stdio, cliente de integração e três modelos GGUF opcionais verificados.
+Os dados de demonstração, valores e medições não constituem homologação.
+
 ## Identidade, proteção e conhecimento (laboratório)
 
 - Claims JWT com tipos estritos, perfil e vínculo ativo no servidor; MFA de demonstração continua simulado.

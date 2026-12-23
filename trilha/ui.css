@@ -62,3 +62,5 @@ footer { margin-top:30px; border-top:1px solid var(--line); padding-top:20px; co
 @media(max-width:520px) { header div,main { padding:16px; } header #identity { margin-left:0; } .metrics { gap:8px; } .metrics article { padding:13px; } .usage-strip { grid-template-columns:1fr auto; } progress { grid-column:1/-1; grid-row:2; } form,article { padding:16px; } .bar strong { flex-basis:100%; } }
 @media print { header { background:white; color:#111; } header #identity,.wordmark strong { color:#111; } body { background:white; } main { padding:0; } button,form,#login,.skip-link { display:none !important; } article { break-inside:avoid; } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; animation:none !important; transition:none !important; } }
+#agent-output:not(:empty) { white-space:pre-line; padding:14px; margin-top:12px; border-radius:9px; background:#eaf4f2; }
+#agent-list .item button { display:inline-block; }
