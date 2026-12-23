@@ -90,3 +90,10 @@ const riskTime=fixtures.map(f=>{
   return performance.now()-started;
 });
 console.log("Guardrails do conjunto existente:",fixtures.length,"casos; p50/p95 ms:",[.5,.95].map(p=>nearest(riskTime,p).toFixed(4)).join("/"),"— não é teste cego nem medição de produção.");
+
+
+import { runJuryChecks } from "../docs/online/jury-check.mjs";
+const jury=await runJuryChecks();
+assert.equal(jury.length,7);
+assert.ok(jury.every(result=>result.passed),JSON.stringify(jury));
+console.log("Bateria interativa:",jury.length,"ensaios conformes.");

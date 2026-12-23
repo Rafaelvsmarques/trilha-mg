@@ -32,6 +32,15 @@ def main():
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             page.get_by_text("Laboratório pronto.", exact=False).wait_for()
+            before_jury = page.locator("#used").inner_text()
+            page.get_by_role("button", name="Executar 7 ensaios locais").click()
+            page.get_by_text("7 de 7 ensaios conformes", exact=False).wait_for()
+            assert page.locator("#jury-results li").count() == 7
+            assert page.locator('#jury-results li[data-passed="true"]').count() == 7
+            assert page.locator("#used").inner_text() == before_jury
+            page.get_by_role("button", name="Executar 7 ensaios locais").click()
+            page.get_by_text("7 de 7 ensaios conformes", exact=False).wait_for()
+            assert page.locator("#jury-results li").count() == 7
             # The projection is distinct from the operational ledger.
             before = page.locator("#used").inner_text()
             page.locator("#projection-budget").fill("1000")

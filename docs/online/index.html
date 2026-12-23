@@ -18,7 +18,14 @@
   <div><p class="subtitle">RAFAEL MARQUES · GOVERNANÇA DE IA</p><h1>Central de governança de IA</h1><p class="lead">Segurança, controle de custos e decisões rastreáveis em um laboratório interativo de IA para o setor público.</p></div>
   <div class="scope-note"><strong>Demonstração pública no navegador</strong><p>Classificadores SVM e regressão logística reais, exportados do projeto Python. Perfis, organizações e tarifas fictícios; dados temporários, sem servidor ou API paga. Não use dados pessoais.</p></div>
 </section>
-<section class="session" aria-label="Sessão de demonstração">
+<section class="jury-panel" aria-labelledby="jury-title">
+  <div><h2 id="jury-title">Avalie a solução</h2><p>Teste os controles de governança em minutos. Compare os resultados esperados com os efetivamente observados, sem conta, chaves ou custos.</p></div>
+  <div class="jury-actions"><button id="jury-run" type="button">Executar 7 ensaios locais</button><a href="#session-controls">Experimentar manualmente</a><a href="#monthly-example">Simular orçamento</a><a href="https://github.com/Rafaelvsmarques/trilha-mg/blob/main/docs/AVALIACAO.md">Matriz de aderência e limitações</a></div>
+  <p class="hint">Os ensaios usam o mesmo motor local em sessões isoladas; não alteram o seu histórico. Verificam comportamentos selecionados, não a nota oficial do concurso ou a aderência completa.</p>
+  <p id="jury-status" role="status" aria-live="polite">Nenhum ensaio executado nesta página.</p>
+  <ol id="jury-results" class="jury-results"></ol>
+</section>
+<section id="session-controls" class="session" aria-label="Sessão de demonstração">
   <div class="session-intro"><h2>Ambiente de demonstração</h2><p>Alterne os perfis para simular o fluxo de governança.</p></div>
   <label>Organização fictícia <select id="org"><option value="A">Órgão A</option><option value="B">Órgão B</option></select></label>
   <label>Perfil demonstrativo <select id="role"><option value="operador">Operador</option><option value="revisor">Revisor</option><option value="gestor">Gestor</option><option value="auditor">Auditor</option></select></label>
@@ -67,7 +74,7 @@
       <dt>5 · Conhecimento</dt><dd>O catálogo desta página é literal e sintético. ACL documental, revogação e exclusão estão no backend; conectores de origem reais não são demonstrados aqui.</dd>
       <dt>6 · Agentes e continuidade</dt><dd>Crie agente como Gestor, aprove como Revisor e execute como Operador; altere a política para invalidar aprovação. Testes locais de carga, backup e restauração estão no repositório; fallback entre regiões reais não é comprovado.</dd>
     </dl>
-    <p><a href="https://github.com/Rafaelvsmarques/trilha-mg/blob/main/docs/AVALIACAO.md">Matriz e roteiro técnico</a> · <a href="https://github.com/Rafaelvsmarques/trilha-mg/blob/main/docs/APRESENTACAO.md">Apresentação e evidências</a> · <a href="https://github.com/Rafaelvsmarques/trilha-mg/blob/main/docs/INTEGRACAO.md">Integração e API</a> · <a href="https://github.com/Rafaelvsmarques/trilha-mg/actions">Testes automatizados</a></p>
+    <p><a href="https://github.com/Rafaelvsmarques/trilha-mg/blob/main/docs/APRESENTACAO.md">Apresentação e evidências</a> · <a href="https://github.com/Rafaelvsmarques/trilha-mg/blob/main/docs/INTEGRACAO.md">Integração e API</a> · <a href="https://github.com/Rafaelvsmarques/trilha-mg/actions">Testes automatizados</a></p>
   </details>
 </article>
 <div class="workspace-heading"><h2 class="section-title">Operações e governança</h2><p>Os controles abaixo acompanham o perfil selecionado.</p></div>
@@ -93,4 +100,6 @@
 </main>
 <script type="module" src="app.mjs"></script>
 <script type="module" src="projection-ui.mjs"></script>
+<script type="module" src="jury-ui.mjs"></script>
 </body></html>
+

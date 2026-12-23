@@ -24,3 +24,8 @@ O teste Node também verifica os limites do simulador e 10, 50 e 100 consultas c
 As tarifas em microrreais são ilustrativas. Não use dados reais. A chave HMAC é exclusiva da sessão; o extrato pode ser verificado apenas na mesma sessão, e não prova imutabilidade externa.
 
 Coordenação: Rafael Marques. Desenvolvimento e revisão com assistência de IA.
+
+
+### Entrada para avaliação técnica
+
+O painel **Avalie a solução** oferece sete ensaios reproduzíveis do motor JavaScript, com condição esperada e resultado observado. São instâncias efêmeras independentes do ambiente manual; a contagem de ensaios conformes não representa pontuação do regulamento. Veja a [matriz de avaliação](AVALIACAO.md) para evidências e lacunas.

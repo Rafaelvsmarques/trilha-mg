@@ -50,3 +50,19 @@ python -m pytest -q
 | C4 (4) | Premissas técnicas; proposta comercial vinculante, TCO, implantação e suporte não contratados. |
 
 Uma lacuna mandatória com resultado zero deve ser tratada como crítica, conforme o regulamento. Não declarar nota oficial, aderência integral, homologação ou preço de mercado. Os valores exibidos são exemplos fictícios de demonstração.
+
+## Bateria interativa para a banca
+
+Na página pública, **Avalie a solução → Executar 7 ensaios locais** executa os seguintes casos usando instâncias independentes do mesmo motor JavaScript. Cada linha mostra a condição esperada e o resultado observado; divergências são exibidas, não ocultadas. Não altera o saldo da sessão manual. Não é uma avaliação independente ou certificação.
+
+| Ensaio | Evidência observável |
+|---|---|
+| M1 — Segregação | Consulta em A, saldo/histórico de B preservados, alteração de política por operador negada. |
+| M3 — Teto | 100 chamadas concorrentes; 50 debitadas, 50 bloqueadas, excedente zero. |
+| M3 — Cota/idempotência | Uma cobrança, repetição sem novo débito, nova chave bloqueada pela cota. |
+| M2 — Gateway local | Modelo não autorizado em B bloqueado sem débito. |
+| M4 — Guardrails | Duas retenções, revisão cruzada negada e encaminhamento humano. |
+| M4/M7 — Exportação | Manifesto válido, adulteração e órgão diferente rejeitados, operador sem direito de exportação. |
+| C2 — Agentes | Aprovação antes da execução e negações antes da aprovação, fora do catálogo e após mudança de política. |
+
+Para reproduzir: `node scripts/test_web_demo.mjs`. A bateria usa os modelos e a política de laboratório, sem rede externa de IA, sem fatura e sem infraestrutura institucional. Casos de conectores reais, autenticação corporativa, condições comerciais e licença devem ser avaliados separadamente.
