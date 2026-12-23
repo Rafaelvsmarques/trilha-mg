@@ -915,6 +915,6 @@ def portability_export(a: Actor):
 
 
 # Rotas aditivas registradas após a construção do núcleo v1.
-from .b02 import router as b02_router  # noqa: E402
+from .governance_api import router as governance_router  # noqa: E402
 
-app.include_router(b02_router)
+app.include_router(governance_router)

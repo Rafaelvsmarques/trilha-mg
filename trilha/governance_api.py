@@ -1,4 +1,4 @@
-"""A00: API v2 aditiva; as rotas v1 mantém os contratos publicados."""
+"""API de governança: FinOps, gateway, agentes e portabilidade; preserva os contratos v1."""
 
 from typing import Annotated, Literal
 from uuid import UUID
@@ -239,7 +239,8 @@ def list_agents(a: Actor):
     with db() as c:
         require_current_actor(c, a)
         agents.ensure(c)
-        return agents.list_versions(c, a[0], approved_only=a[2] == "operador")
+        policy = one(c, "select version from orgs where org=?", a[0])["version"]
+        return agents.list_versions(c, a[0], approved_only=a[2] == "operador", policy=policy)
 
 
 @router.put("/agentes/{agent}")

@@ -10,7 +10,7 @@ pública não equivale a uma declaração de licença de código aberto.
 
 `requirements.txt` fixa o ambiente de laboratório; `requirements.in`
 registra as dependências de entrada. A tabela abaixo usa os metadados
-de distribuição instalados no ambiente de validação B02 (22/12/2026);
+de distribuição instalados no ambiente de validação de governança (22/12/2026);
 é um apontamento de proveniência, não um parecer jurídico, SBOM completo
 de um contêiner ou garantia de compatibilidade entre todos os termos.
 

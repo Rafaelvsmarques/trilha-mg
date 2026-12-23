@@ -143,6 +143,14 @@ def test_ui():
                 with p.expect_download() as event:
                     p.click("#download")
                 cli("check", "--file", str(event.value.path()))
+                # A política nova invalida a aprovação antiga sem excluir a trilha.
+                enter("gestor")
+                p.fill("#cap", "900000")
+                p.click("#policy button")
+                p.locator("#agent-list").filter(has_text="política desatualizada").wait_for()
+                enter("operador")
+                p.locator("#agent-list").filter(has_text="Nenhum agente disponível").wait_for()
+                assert p.locator("#agent-select option").count() == 0
                 b.close()
         finally:
             server.terminate()

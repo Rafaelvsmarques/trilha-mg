@@ -1,4 +1,4 @@
-# Política de proteção (A04)
+# Política de proteção
 
 Política heurística 2.0: normalização Unicode NFKC/NFKD, remoção de controles invisíveis antes da identificação de termos restritos, revisão para caracteres de controle/formatação suspeitos mesmo sem termo reconhecido. Não armazena texto bruto na trilha. A saída generativa só é permitida quando coincide literalmente com o catálogo e passa a política; caso contrário revisão humana. A tarifa laboratorial já medida permanece registrada.
 

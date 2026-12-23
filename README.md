@@ -4,7 +4,7 @@
 
 Python 3.12 · FastAPI · SQLite · scikit-learn · llama.cpp · MCP
 
-[Começar](#instalação-local) · [Apresentação institucional](docs/APRESENTACAO.md) · [Roteiro de demonstração](#roteiro-de-demonstração) · [Evidências](docs/VALIDACAO.md) · [API e B02](docs/B02.md) · [Segurança](SECURITY.md)
+[Começar](#instalação-local) · [Apresentação institucional](docs/APRESENTACAO.md) · [Roteiro de demonstração](#roteiro-de-demonstração) · [Evidências](docs/VALIDACAO.md) · [API e integração](docs/INTEGRACAO.md) · [Segurança](SECURITY.md)
 
 O Trilha MG ajuda equipes de atendimento a decidir quando usar IA, quanto gastar e quando pedir revisão humana. Cada órgão pode definir quais modelos ficam disponíveis e quanto pode gastar por mês. O histórico registra o motivo de cada decisão sem guardar o texto original do chamado.
 
@@ -24,17 +24,17 @@ O Trilha MG ajuda equipes de atendimento a decidir quando usar IA, quanto gastar
 
 ## Evidências do laboratório
 
-Resultados vinculados ao núcleo B02 de 22/12/2026
+Resultados vinculados ao núcleo de governança de 22/12/2026
 ([SHA 88c6c29](https://github.com/Rafaelvsmarques/trilha-mg/commit/88c6c29bac666f3107eacbb50d48bedbe187025a)).
 
 | Verificação | Evidência |
 |---|---|
-| Suíte local com os três GGUF reais | **154 aprovados, 0 reprovados, 0 ignorados**; 1 aviso de depreciação |
+| Suíte local com os três GGUF reais | **154 aprovados no núcleo integrado**; manutenção posterior: 155 aprovados, 0 falhas e 0 ignorados; 1 aviso de depreciação |
 | [CI no GitHub Actions](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698592) | **151 aprovados, 3 GGUF opcionais ignorados**; Ruff, JavaScript, Chromium/axe e Docker real aprovados |
 | Carga curta local | 600 classificações em 30 s, 0 erros, p95 141,11 ms |
-| [Carga longa R37 do B02](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698510) | Acompanhe o resultado e as métricas do ensaio de 900 s na execução vinculada |
+| [Carga longa R37](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698510) | 17.961 classificações em 900 s, 0 erros, p95 31,19 ms; artefato 17616802815 |
 | Benchmark sintético | SVM 98/100, regressão logística 100/100; zero escapes no conjunto |
-| Revisão independente técnica | A10 revalidou as correções prioritárias e aprovou o candidato de laboratório; não substitui revisão humana |
+| Revisão independente técnica | A revisão técnica assistida por IA revalidou as correções prioritárias e aprovou o candidato de laboratório; não substitui revisão humana |
 
 Os números são de testes sintéticos, não de produção. Classificação e geração
 de texto são ensaios distintos. O [histórico de validação](docs/VALIDACAO.md)
@@ -52,7 +52,7 @@ sintético e exportar extratos. O sistema permanece uma plataforma de avaliaçã
 não homologada pela Prodemge.
 
 ### FinOps v2, gateway e agentes
-O [guia B02](docs/B02.md) reúne teto multi-tenant, cotas de requisições e tokens,
+O [guia de integração](docs/INTEGRACAO.md) reúne teto multi-tenant, cotas de requisições e tokens,
 grupos múltiplos, extrato de tentativas, gateway local, agentes versionados,
 MCP stdio, cliente de integração e três modelos GGUF opcionais verificados.
 Os dados de demonstração, valores e medições não constituem homologação.
@@ -150,7 +150,7 @@ python -m trilha.benchmark
 python scripts/load.py --seconds 30
 ~~~
 
-Os testes GGUF opcionais exigem os pesos verificados; veja [B02](docs/B02.md). A documentação interativa fica em `http://127.0.0.1:8000/docs` e o contrato em `http://127.0.0.1:8000/openapi.json`. A interface Swagger usa recursos externos. Use o portal ou o JSON quando estiver offline.
+Os testes GGUF opcionais exigem os pesos verificados; veja [Integração](docs/INTEGRACAO.md). A documentação interativa fica em `http://127.0.0.1:8000/docs` e o contrato em `http://127.0.0.1:8000/openapi.json`. A interface Swagger usa recursos externos. Use o portal ou o JSON quando estiver offline.
 
 - [Matriz R01–R40](docs/REQUISITOS.md) e [evidências de execução](docs/VALIDACAO.md)
 - [Configuração e API](docs/CONFIGURACAO.md) · [Operação e continuidade](docs/OPERACAO.md)

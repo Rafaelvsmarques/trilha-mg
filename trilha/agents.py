@@ -16,13 +16,15 @@ def ensure(c):
         check(status in ('rascunho','aprovado','revogado')))""")
 
 
-def list_versions(c, org, approved_only=False):
+def list_versions(c, org, approved_only=False, policy=None):
     return rows(
         c,
         """select id,version,name,tool,status,policy from agents_versions
-        where org=? and (?=0 or status='aprovado') order by name,id,version desc limit 200""",
+        where org=? and (?=0 or (status='aprovado' and policy=?))
+        order by name,id,version desc limit 200""",
         org,
         int(approved_only),
+        policy,
     )
 
 

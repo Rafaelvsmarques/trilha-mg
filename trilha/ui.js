@@ -199,7 +199,8 @@ async function refresh() {
   if (!versions.length) el("agent-list").textContent = "Nenhum agente disponível.";
   for (const v of versions) {
     const actions = {};
-    if (r === "revisor" && v.status === "rascunho") actions.Aprovar = async () => {
+    const current = v.policy === panel.version;
+    if (r === "revisor" && v.status === "rascunho" && current) actions.Aprovar = async () => {
       await api("v2/agentes/" + v.id + "/" + v.version + "/aprovar", "PUT"); await refresh();
     };
     if (r === "gestor" && v.status !== "revogado") actions.Revogar = async () => {
@@ -209,10 +210,11 @@ async function refresh() {
       el("agent-id").value = v.id; el("agent-prev").value = Math.max(...versions.filter(a => a.id === v.id).map(a => a.version));
       el("agent-name").value = v.name; el("agent-tool").value = v.tool; el("agent-name").focus();
     };
-    item("agent-list", v.name + " · v" + v.version + " · " + v.status + " · " + v.tool, actions);
+    const status = !current && v.status !== "revogado" ? v.status + " · política desatualizada; crie nova versão" : v.status;
+    item("agent-list", v.name + " · v" + v.version + " · " + status + " · " + v.tool, actions);
   }
   const selectedAgent = el("agent-select").value;
-  el("agent-select").replaceChildren(...versions.filter(v => v.status === "aprovado").map(v => new Option(v.name + " v" + v.version, v.id + "/" + v.version)));
+  el("agent-select").replaceChildren(...versions.filter(v => v.status === "aprovado" && v.policy === panel.version).map(v => new Option(v.name + " v" + v.version, v.id + "/" + v.version)));
   if ([...el("agent-select").options].some(o => o.value === selectedAgent)) el("agent-select").value = selectedAgent;
 }
 el("login").onsubmit = run(async () => {

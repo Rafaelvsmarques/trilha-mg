@@ -1,8 +1,8 @@
-# Conhecimento e portabilidade local (A05)
+# Conhecimento e portabilidade local
 
 Laboratório de documentos sintéticos: repositório SQLite com chave composta órgão/documento, revisão otimista, ACL explícita por ator ativo do mesmo órgão. Busca por termos somente após ACL, com ID, revisão e trecho literal. Não usa vetor, cache, LLM externo nem autenticação de fonte externa. Até 200 identificadores (ativos ou excluídos) por órgão no laboratório, sem reuso de ID excluído; lápides conservam apenas ID e revisão para negar reutilização. A revogação é efetiva na próxima consulta; a exclusão remove o registro e ACL do banco lógico, mas não garante eliminação física de páginas SQLite/WAL nem de backups. O conteúdo é restrito pela política heurística e não deve incluir dados reais.
 
-Exportação JSON por órgão e ator autorizado, somente documentos visíveis e manifesto SHA-256 de integridade. O checksum não autentica o emissor. Não inclui segredos ou configurações privadas; não é exportação integral de toda a plataforma. Não há restauração de documentos por import automático, SharePoint, OneDrive, Drive, OAuth, ACL federada, índice vetorial ou RLS. Essas integrações e gestão de ciclo de vida dependem de ambiente autorizado e revisão. O A00 disponibiliza a API; não há conexão direta a provedores nesta fase.
+Exportação JSON por órgão e ator autorizado, somente documentos visíveis e manifesto SHA-256 de integridade. O checksum não autentica o emissor. Não inclui segredos ou configurações privadas; não é exportação integral de toda a plataforma. Não há restauração de documentos por import automático, SharePoint, OneDrive, Drive, OAuth, ACL federada, índice vetorial ou RLS. Essas integrações e gestão de ciclo de vida dependem de ambiente autorizado e revisão. A plataforma disponibiliza a API; não há conexão direta a provedores nesta fase.
 
 ## API local e ciclo de vida
 - `PUT /v1/conhecimento/documentos/{id}`: gestor com MFA recente; UUID, revisão esperada (0 para criação), título, texto sintético, lista de atores ativos do órgão e `sintetico: true`. O gestor administra ACL sem obter leitura automática.

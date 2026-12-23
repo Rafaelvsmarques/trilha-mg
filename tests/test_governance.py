@@ -1,4 +1,4 @@
-"""Contratos B02: compatibilidade v1, FinOps v2, gateway, agentes e MCP."""
+"""Contratos de governança: compatibilidade v1, FinOps v2, gateway, agentes e MCP."""
 
 import concurrent.futures
 import uuid
@@ -415,7 +415,7 @@ def test_reconcile_cannot_release_inflight_hold(monkeypatch):
     assert ledger()[0]["observed_units"] == 1
 
 
-def test_b02_backup_restore_and_close(tmp_path):
+def test_governance_backup_restore_and_close(tmp_path):
     import shutil
     import sqlite3
 
@@ -458,3 +458,16 @@ def test_ledger_envelope_integrity_even_empty():
     signature = a.pop("assinatura_hmac")
     assert signature == s.digest(a) and signature != b["assinatura_hmac"]
     assert a["tentativas"] == b["tentativas"] == []
+
+
+def test_operator_only_lists_agents_approved_for_current_policy():
+    agent = uuid.uuid4()
+    assert draft(agent).status_code == 200
+    assert approve(agent).status_code == 200
+    path = "/v2/agentes"
+    assert [a["id"] for a in client.get(path, headers=headers()).json()] == [str(agent)]
+    body = {"limite": 900000, "versao": 1, "habilitar": ["svm"]}
+    assert client.put("/v2/politica", headers=headers("gestor"), json=body).status_code == 200
+    assert client.get(path, headers=headers()).json() == []
+    assert client.get(path, headers=headers("gestor")).json()[0]["status"] == "aprovado"
+    assert execute(agent).status_code == 404

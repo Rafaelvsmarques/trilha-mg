@@ -46,7 +46,7 @@ original. Não apaga backups.
 
 Este incremento é para avaliação local: tarifas demonstrativas, cota mensal
 monetária por escopo, uma vinculação por dimensão e isolamento lógico.
-O incremento B02 documentado em [B02](B02.md) adiciona teto central,
+O incremento de governança documentado em [Integração](INTEGRACAO.md) adiciona teto central,
 grupos múltiplos e cotas de tokens/requisições com testes de laboratório.
 Ainda faltam períodos configuráveis, impostos/markup, integração real de
 fatura do provedor, alertas externos e medições em produção. Não constitui

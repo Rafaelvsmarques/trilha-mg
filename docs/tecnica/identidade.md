@@ -1,4 +1,4 @@
-# Identidade local (A01)
+# Identidade local
 
 O módulo valida tipos, formato de tenant, subject, intervalo de validade e MFA recente após verificação criptográfica do JWT. O núcleo continua consultando vínculo ativo e perfil no banco. Claims de perfil não concedem autorização por si. MFA exige lista de métodos, auth_time inteiro não posterior à emissão e idade inferior a 900 segundos; no modo demo é simulado.
 

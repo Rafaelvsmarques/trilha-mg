@@ -1,4 +1,4 @@
-# B02 — integração de laboratório
+# Integração de governança em laboratório
 
 A extensão v2 preserva os contratos v1, sem exigir recriação de banco. Antes de
 atualizar, faça backup, preserve separadamente a chave de auditoria, verifique
@@ -48,7 +48,7 @@ o gestor pode conciliá-la. O operador do console responde pela quiescência.
 ## Agentes e MCP
 
 Gestor registra rascunho, revisor distinto aprova a versão vigente, operador
-executa somente versões aprovadas sob a política vigente. Revogação impede
+executa e visualiza na seleção somente versões aprovadas sob a política vigente. Alterações da política exigem nova versão e aprovação. Revogação impede
 execução posterior. Ferramentas fixas: catálogo literal ou conhecimento
 local com ACL. Não executa código, ferramentas arbitrárias, comandos,
 agentes autônomos ou ações externas; não é um RAG generativo.

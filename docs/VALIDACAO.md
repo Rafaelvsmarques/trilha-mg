@@ -49,7 +49,7 @@ Checkout de código `0b7cf67eb0eaa301cb4496f04c4d815b53190f70` (descrição acim
 
 O navegador fornecido pelo sistema estava incompleto e o download do Playwright foi bloqueado; utilizou-se Chromium empacotado pelo módulo @sparticuz/chromium 158.0.1. O teste de acessibilidade automatizado não demonstra conformidade integral. O aviso de descontinuação TestClient/httpx permanece. O modelo real foi testado quanto ao comportamento seguro (catálogo literal aceito ou saída divergente retida), não quanto à compreensão semântica. O contêiner não foi executado (Docker indisponível), a carga longa de 900 s não foi repetida e revisão independente permanece pendente. Não constituem homologação, capacidade de produção ou SLA.
 
-## Evolução B01 — 22/12/2026
+## Evolução de segurança e identidade — 22/12/2026
 
 Candidato de código `99975f1`, com identidade estrita, política Unicode 2.0, conhecimento sintético com ACL, portabilidade, revogação e recuperação. Mesmo ambiente de dependências fixadas e modelo GGUF verificado da revalidação anterior.
 
@@ -140,14 +140,14 @@ O GitHub Actions [execução 51001163098](https://github.com/Rafaelvsmarques/tri
 
 O teste RSA adicional usa chaves descartáveis e emissor sintético; valida rejeição de chave, emissor, audiência, tenant, MFA vencido, claims de perfil não vinculadas e revogação. Não representa IdP ou MFA institucional.
 
-## Integração B02 — 22/12/2026
+## Integração de governança — 22/12/2026
 
 Base exata `10a5f45c6309d9b3f8a6e55618718c9698efc42e` (24 commits,
-main preservada). CI do B01 [51029770170](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51029770170)
+main preservada). CI da base [51029770170](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51029770170)
 aprovado: 131 testes, 1 GGUF ignorado. Carga R37
 [51029770120](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51029770120)
 recuperada dos logs: 900 s, 17.987 consultas, zero erros, p95 149,47 ms
-(artefato 17536047991). Evidências da base histórica, não da alteração B02.
+(artefato 17536047991). Evidências da base histórica, não da alteração do núcleo.
 
 - Suíte local integrada: 153 passed, zero skips, 1 aviso Starlette/httpx;
   três modelos GGUF reais verificados por SHA-256; dependências fixadas,
@@ -155,7 +155,7 @@ recuperada dos logs: 900 s, 17.987 consultas, zero erros, p95 149,47 ms
   isolamento, idempotência, recibos, conciliação, agentes e recuperação.
 - Carga curta desta integração: 30 s, 600 classificações, zero erros,
   p95 141,11 ms. Não mede geração de texto ou produção.
-- Revisor independente A10 (assistência por IA): aprovação condicionada
+- Revisor técnico independente (assistência por IA): aprovação condicionada
   de laboratório após reproduzir e corrigir P1; 26 testes aprovados e
   2 GGUF opcionais ignorados na revisão separada. Não somar suítes.
 - Portal Chromium/axe e Docker reais previstos no CI da branch candidata.
@@ -174,13 +174,23 @@ recuperada dos logs: 900 s, 17.987 consultas, zero erros, p95 149,47 ms
   provisionado), Portal OK (Chromium/axe), Docker não root UID 10001,
   saúde HTTP 200, endpoint protegido HTTP 401. Job 158213064808.
 - [Carga R37 candidata 51221698510](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698510):
-  consultar conclusão e artefato no run associado ao SHA técnico.
+  success; 900 s, 17.961 consultas, 0 erros, p95 31,19 ms; artefato 17616802815.
 - Cliente HTTP e MCP stdio executados em processos reais contra servidor
   loopback descartável: handshake, listagem, agente aprovado, replay
   idempotente e não exposição dos tokens na saída.
-- Revisão A10: 26 passed, 2 skips opcionais (suíte independente, não somar
+- Revisão técnica assistida por IA: 26 passed, 2 skips opcionais (suíte independente, não somar
   com a completa); achados prioritários revalidados. Aceite de laboratório.
 - O ensaio separado com dois pedidos por GGUF mediu tokens observados e
   latência local. Quatro de seis saídas divergiram do verbete e seriam
   retidas, duas coincidiram literalmente. Não extrapolar para qualidade
   factual, capacidade concorrente ou produção.
+
+## Manutenção da identidade e da listagem de agentes
+
+- Refatoração interna para nomes de domínio: módulo de governança, contratos
+  de regressão e guia de integração; contratos HTTP preservados.
+- Correção funcional: o operador lista apenas agentes aprovados sob a
+  versão de política vigente; o painel de gestão informa a necessidade
+  de nova aprovação quando a política muda.
+- Suíte local completa com os três GGUF reais: 155 testes aprovados,
+  zero falhas e zero skips (1 aviso de depreciação).

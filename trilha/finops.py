@@ -125,7 +125,7 @@ def overview(c, org, month):
     return limits
 
 
-# Extensão A03: somente tabelas aditivas; jobs continua sendo o razão monetário.
+# Extensão multidimensional: tabelas aditivas; jobs permanece o razão monetário.
 MAX_BUDGET = 10**12
 UNITS = ("requisicao", "token")
 

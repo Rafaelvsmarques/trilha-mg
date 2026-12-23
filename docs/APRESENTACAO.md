@@ -52,10 +52,10 @@ Pesos GGUF são opcionais; a demonstração padrão não depende deles.
 
 ## Evidências e limites
 
-- [CI B02](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698592): 151 testes aprovados e 3 ignorados por GGUF opcional, além de interface (Chromium/axe) e Docker real.
-- [Carga R37 B02](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698510): resultado do ensaio sintético de 900 segundos no SHA técnico.
-- [Validação técnica e histórico](VALIDACAO.md): 154 testes locais no núcleo B02 com três modelos GGUF reais; metodologia, ressalvas e resultados históricos.
-- [B02: configuração, agentes e FinOps](B02.md) · [Segurança](../SECURITY.md) · [Matriz interna de requisitos](REQUISITOS.md) · [Licenças e proveniência](LICENCAS.md).
+- [CI de governança](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698592): 151 testes aprovados e 3 ignorados por GGUF opcional, além de interface (Chromium/axe) e Docker real.
+- [Carga R37](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698510): ensaio sintético concluído: 17.961 classificações em 900 s, 0 erros e p95 31,19 ms.
+- [Validação técnica e histórico](VALIDACAO.md): 154 testes locais no núcleo de governança com três modelos GGUF reais; metodologia, ressalvas e resultados históricos.
+- [Integração: configuração, agentes e FinOps](INTEGRACAO.md) · [Segurança](../SECURITY.md) · [Matriz interna de requisitos](REQUISITOS.md) · [Licenças e proveniência](LICENCAS.md).
 
 **Não declarar:** precisão universal, conformidade LGPD ou WCAG certificada, SLA, região de processamento comprovada em fornecedor real, isolamento físico, RAG federado, faturamento comercial, direitos de revenda ou homologação por instituição pública. O conjunto de requisitos é uma matriz interna de engenharia, não edital ou avaliação oficial.
 
