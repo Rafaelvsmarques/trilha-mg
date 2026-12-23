@@ -1,8 +1,10 @@
 # Trilha MG
 
-**Governança de IA para atendimento público** · Python 3.12 · FastAPI · SQLite · scikit-learn
+**Governança de IA para atendimento público** · Portfólio de Rafael Marques
 
-[Código da demonstração](scripts/demo.py) · [Começar](#instalação-local) · [Ver demonstração](#roteiro-de-demonstração) · [Conferir testes](docs/VALIDACAO.md) · [Explorar os 40 requisitos](docs/REQUISITOS.md) · [Segurança](SECURITY.md)
+Python 3.12 · FastAPI · SQLite · scikit-learn · llama.cpp · MCP
+
+[Começar](#instalação-local) · [Apresentação institucional](docs/APRESENTACAO.md) · [Roteiro de demonstração](#roteiro-de-demonstração) · [Evidências](docs/VALIDACAO.md) · [API e B02](docs/B02.md) · [Segurança](SECURITY.md)
 
 O Trilha MG ajuda equipes de atendimento a decidir quando usar IA, quanto gastar e quando pedir revisão humana. Cada órgão pode definir quais modelos ficam disponíveis e quanto pode gastar por mês. O histórico registra o motivo de cada decisão sem guardar o texto original do chamado.
 
@@ -22,14 +24,23 @@ O Trilha MG ajuda equipes de atendimento a decidir quando usar IA, quanto gastar
 
 ## Evidências do laboratório
 
-**Candidato integrado em 22/12/2026:**
-- [CI de verificação](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51005381591): **131 testes aprovados**, 1 teste GGUF opcional ignorado e 1 aviso; Ruff, JavaScript, portal/axe e build/inicialização Docker aprovados.
-- Autorização revalidada dentro das transações protegidas; revogação durante inferência impede a resposta e mantém a liquidação.
-- Benchmark local: SVM 98/100 e regressão logística 100/100, sem escape no conjunto sintético.
-- Carga local de 30 segundos: 600 consultas de classificação, zero erros e p95 de 112,71 ms. Não mede geração de texto.
-- O GGUF real (126 testes locais na versão anterior) e a carga longa de 900 s (17.978 consultas, p95 230,52 ms, base anterior) são registros históricos, não resultados da versão integrada.
+Resultados vinculados ao núcleo B02 de 22/12/2026
+([SHA 88c6c29](https://github.com/Rafaelvsmarques/trilha-mg/commit/88c6c29bac666f3107eacbb50d48bedbe187025a)).
 
-O [relatório de validação](docs/VALIDACAO.md) identifica os SHAs, as execuções CI e os limites de cada evidência. Para repetir a carga de 900 s, use a workflow **Carga R37** na aba Actions ou execute `python scripts/load.py --seconds 900` em laboratório.
+| Verificação | Evidência |
+|---|---|
+| Suíte local com os três GGUF reais | **154 aprovados, 0 reprovados, 0 ignorados**; 1 aviso de depreciação |
+| [CI no GitHub Actions](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698592) | **151 aprovados, 3 GGUF opcionais ignorados**; Ruff, JavaScript, Chromium/axe e Docker real aprovados |
+| Carga curta local | 600 classificações em 30 s, 0 erros, p95 141,11 ms |
+| [Carga longa R37 do B02](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698510) | Acompanhe o resultado e as métricas do ensaio de 900 s na execução vinculada |
+| Benchmark sintético | SVM 98/100, regressão logística 100/100; zero escapes no conjunto |
+| Revisão independente técnica | A10 revalidou as correções prioritárias e aprovou o candidato de laboratório; não substitui revisão humana |
+
+Os números são de testes sintéticos, não de produção. Classificação e geração
+de texto são ensaios distintos. O [histórico de validação](docs/VALIDACAO.md)
+identifica os commits, execuções e limites. Consulte também o
+[roteiro de apresentação](docs/APRESENTACAO.md).
+
 
 ## FinOps e console experimental
 
@@ -40,7 +51,7 @@ Consulte o [guia FinOps](docs/FINOPS.md) para configurar vínculos no ambiente
 sintético e exportar extratos. O sistema permanece uma plataforma de avaliação,
 não homologada pela Prodemge.
 
-### Incremento B02 (candidato de laboratório)
+### FinOps v2, gateway e agentes
 O [guia B02](docs/B02.md) reúne teto multi-tenant, cotas de requisições e tokens,
 grupos múltiplos, extrato de tentativas, gateway local, agentes versionados,
 MCP stdio, cliente de integração e três modelos GGUF opcionais verificados.
@@ -100,7 +111,9 @@ Abra `http://127.0.0.1:8000` e cole o token de **operador** impresso no terminal
 |---|---|---|
 | svm | TF-IDF de caracteres e SVM linear | Instalação básica |
 | logistica | TF-IDF e regressão logística | Instalação básica |
-| gguf | Qwen2.5 0.5B Instruct quantizado, via llama.cpp | Download opcional de cerca de 491 MB |
+| gguf | Qwen2.5 0.5B Instruct Q4_K_M, via llama.cpp | Download opcional verificado |
+| gguf-smol135 | SmolLM2 135M Instruct Q4_K_M, via llama.cpp | Download opcional verificado |
+| gguf-smol360 | SmolLM2 360M Instruct Q8_0, via llama.cpp | Download opcional verificado |
 | ollama | API de chat de um Ollama autorizado | Servidor e modelo provisionados |
 | openai | API Chat Completions | Chave, modelo e orçamento autorizados |
 
@@ -112,11 +125,11 @@ Com o servidor parado, instale o adaptador opcional. O exemplo usa o índice de 
 
 ~~~bash
 python -m pip install --only-binary=:all: --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu llama-cpp-python==0.3.38
-python scripts/model.py
+python scripts/model.py --all
 python scripts/demo.py
 ~~~
 
-Escolha **gguf** no portal. O instalador confere o SHA-256 do artefato e registra o destino por 30 dias no órgão A do laboratório. Para renovar o registro, execute o instalador novamente. O arquivo de pesos não faz parte do repositório. Consulte a [ficha e licença do modelo](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF).
+Escolha uma das três rotas GGUF no portal. O instalador confere o SHA-256 de cada artefato e registra o destino por 30 dias no órgão A do laboratório. Para baixar apenas o Qwen, execute `python scripts/model.py` sem `--all`. Os pesos não fazem parte do repositório; veja o [catálogo fixado](trilha/model_registry.py) e o [inventário de licenças](docs/LICENCAS.md).
 
 ## Docker para laboratório
 
@@ -137,11 +150,11 @@ python -m trilha.benchmark
 python scripts/load.py --seconds 30
 ~~~
 
-O teste GGUF é opcional e exige `GGUF_PATH`. A documentação interativa fica em `http://127.0.0.1:8000/docs` e o contrato em `http://127.0.0.1:8000/openapi.json`. A interface Swagger usa recursos externos. Use o portal ou o JSON quando estiver offline.
+Os testes GGUF opcionais exigem os pesos verificados; veja [B02](docs/B02.md). A documentação interativa fica em `http://127.0.0.1:8000/docs` e o contrato em `http://127.0.0.1:8000/openapi.json`. A interface Swagger usa recursos externos. Use o portal ou o JSON quando estiver offline.
 
 - [Matriz R01–R40](docs/REQUISITOS.md) e [evidências de execução](docs/VALIDACAO.md)
 - [Configuração e API](docs/CONFIGURACAO.md) · [Operação e continuidade](docs/OPERACAO.md)
-- [Segurança](SECURITY.md)
+- [Segurança](SECURITY.md) · [Licenças e proveniência](docs/LICENCAS.md) · [Apresentação institucional](docs/APRESENTACAO.md)
 
 ## Arquitetura
 
@@ -149,9 +162,9 @@ O teste GGUF é opcional e exige `GGUF_PATH`. A documentação interativa fica e
 flowchart TD
   A[Portal ou cliente HTTP] --> B[FastAPI + validação JWT]
   B --> C[Órgão e perfil no banco]
-  C --> D[Classificação local e regras]
+  C --> D[Gateway de IA e regras de risco]
   D -->|Dúvida ou restrição| E[Revisão humana]
-  D -->|Elegível| F[Reserva transacional e evento]
+  D -->|Elegível| F[FinOps: reserva transacional]
   F --> G[Catálogo local ou modelo generativo]
   G --> H[Inspeção da saída e liquidação]
   H --> I[Rascunho]
@@ -159,6 +172,9 @@ flowchart TD
   E --> J[Histórico autenticado]
   F --> J
   H --> J
+  C --> K[Agente versionado aprovado]
+  K --> L[Catálogo ou conhecimento com ACL]
+  L --> J
 ~~~
 
 A API aplica o isolamento na aplicação e usa SQLite em modo WAL em disco local. O modelo de implantação inicial é uma instância. Uma instalação multi-inquilino com dados reais requer revisão de isolamento e migração para infraestrutura com controles independentes, além das validações em aberto na matriz.
@@ -167,11 +183,13 @@ A API aplica o isolamento na aplicação e usa SQLite em modo WAL em disco local
 
 Desenvolvido por [Rafael Marques](https://github.com/Rafaelvsmarques) · [Portfólio](https://rafaelvsmarques.github.io/)
 
+O repositório está publicado para avaliação do portfólio; não há licença própria de distribuição declarada. Consulte [licenças e proveniência](docs/LICENCAS.md).
+
 Ao relatar um erro, informe a versão do Python, o sistema operacional, os passos de reprodução com dados fictícios e o comportamento esperado. Para questões de segurança, siga o [procedimento de comunicação privada](SECURITY.md).
 
 
 ## English overview
 
-Trilha MG is an independent laboratory for public-service AI governance. It combines a versioned FastAPI API, SQLite, local classifiers, optional approved generative routes, role and tenant controls, budget reservations, audit events and human review. The document module provides synthetic, ACL-scoped literal retrieval and portable JSON manifests. It is not an institutional deployment, certified security system, or general-purpose RAG platform.
+Trilha MG is an independent laboratory for public-service AI governance. It combines a versioned FastAPI API, SQLite, local classifiers, three optional verified local GGUF models, a versioned gateway, tenant and role controls, multi-dimensional FinOps, approved read-only agents, a local MCP bridge, authenticated audit events and human review. The document module provides synthetic, ACL-scoped literal retrieval and portable JSON manifests. It is not an institutional deployment, certified security system, or general-purpose RAG platform.
 
 Use Python 3.12, create a virtual environment, install `requirements.txt`, and run `python scripts/demo.py` locally. Run `python -m pytest -q`, `ruff check trilha tests scripts`, and `node --check trilha/ui.js` for checks; the real GGUF test requires the verified optional model. See the Portuguese installation and validation sections for full commands, evidence and limitations. No real or confidential data should enter the laboratory.

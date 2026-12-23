@@ -163,3 +163,24 @@ recuperada dos logs: 900 s, 17.987 consultas, zero erros, p95 149,47 ms
   remota desta nova versão deve ser confirmada antes da integração a main.
 - A carga de 900 s deve ser repetida na branch candidata e os resultados
   vinculados ao SHA correspondente. Não constitui SLA nem homologação.
+
+### Evidência final de núcleo e interface
+
+- Candidato técnico `88c6c29bac666f3107eacbb50d48bedbe187025a`, árvore
+  `efd41e227e2ee08397600d7e146106cc6ca3b929`: **154 passed, 1 warning**,
+  sem skips, executando três modelos GGUF verificados.
+- [Verificação remota 51221698592](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698592):
+  conclusão success; 151 passed, 3 skipped, 1 warning (GGUF opcional não
+  provisionado), Portal OK (Chromium/axe), Docker não root UID 10001,
+  saúde HTTP 200, endpoint protegido HTTP 401. Job 158213064808.
+- [Carga R37 candidata 51221698510](https://github.com/Rafaelvsmarques/trilha-mg/actions/runs/51221698510):
+  consultar conclusão e artefato no run associado ao SHA técnico.
+- Cliente HTTP e MCP stdio executados em processos reais contra servidor
+  loopback descartável: handshake, listagem, agente aprovado, replay
+  idempotente e não exposição dos tokens na saída.
+- Revisão A10: 26 passed, 2 skips opcionais (suíte independente, não somar
+  com a completa); achados prioritários revalidados. Aceite de laboratório.
+- O ensaio separado com dois pedidos por GGUF mediu tokens observados e
+  latência local. Quatro de seis saídas divergiram do verbete e seriam
+  retidas, duas coincidiram literalmente. Não extrapolar para qualidade
+  factual, capacidade concorrente ou produção.
