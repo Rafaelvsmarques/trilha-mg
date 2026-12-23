@@ -28,6 +28,8 @@ jobs:
       - run: AXE_PATH=node_modules/axe-core/axe.min.js python scripts/portal.py
       - run: node scripts/test_web_demo.mjs
       - run: python scripts/web_portal_test.py
+      - run: node scripts/test_enterprise_demo.mjs
+      - run: python scripts/test_enterprise_web.py
       - run: docker build -t trilha-ci .
       - name: Validar contêiner real e saúde HTTP
         shell: bash

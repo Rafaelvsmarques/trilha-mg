@@ -1,4 +1,5 @@
 """Valida nova demonstração no Chromium, sem rede externa, com dois tamanhos."""
+
 import json
 import os
 import threading
