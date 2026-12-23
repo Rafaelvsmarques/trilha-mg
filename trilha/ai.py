@@ -10,6 +10,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.svm import LinearSVC
 
+from .gateway import endpoint
 from .inference import Receipt, receipt
 from .model_registry import MODELS
 from .modulos.seguranca import classify_risk
@@ -101,9 +102,10 @@ def infer(route, topic, version):
                 d["prompt_eval_count"],
                 d["eval_count"],
             )
+        base, key = endpoint()
         r = c.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={"Authorization": "Bearer " + os.environ["OPENAI_API_KEY"]},
+            base + "/chat/completions",
+            headers={"Authorization": "Bearer " + key},
             json=dict(model=version, messages=msg, max_completion_tokens=100, store=False),
         )
         r.raise_for_status()
@@ -136,8 +138,9 @@ def probe(route, version):
         else:
             from urllib.parse import quote
 
+            base, key = endpoint()
             r = c.get(
-                "https://api.openai.com/v1/models/" + quote(version, safe=""),
-                headers={"Authorization": "Bearer " + os.environ["OPENAI_API_KEY"]},
+                base + "/models/" + quote(version, safe=""),
+                headers={"Authorization": "Bearer " + key},
             )
         r.raise_for_status()
