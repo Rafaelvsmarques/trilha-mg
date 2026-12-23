@@ -2,11 +2,9 @@
 
 **Projeto independente de portfólio profissional · Rafael Marques**
 
-Idealização, gestão da equipe de agentes de IA, coordenação técnica,
-priorização, integração e critérios de aceite. Colaboração assistida:
-MPB (integração inicial), agentes de identidade e segurança, conhecimento,
-FinOps, gateway, interface, agentes/MCP e revisão técnica e de portfólio.
-São papéis de assistência por IA, não uma equipe humana contratada.
+Idealização e coordenação técnica de Rafael Marques: definição de escopo,
+priorização, integração e critérios de aceite. Desenvolvimento e revisão
+com assistência de IA, sob responsabilidade do coordenador.
 
 O Trilha MG é um laboratório de governança de inteligência artificial aplicado a cenários fictícios de atendimento público. Seu diferencial não é simplesmente gerar respostas: é limitar quando a IA pode ser acionada, controlar o consumo, proteger a informação e preservar a revisão humana.
 

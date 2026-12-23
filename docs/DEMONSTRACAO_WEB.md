@@ -19,4 +19,4 @@ Após instalar Playwright e Chromium, `python scripts/web_portal_test.py` verifi
 
 As tarifas em microrreais são ilustrativas. Não use dados reais. A chave HMAC é exclusiva da sessão; o extrato pode ser verificado apenas na mesma sessão, e não prova imutabilidade externa.
 
-Coordenação: Rafael Marques. Colaboração técnica assistida por agentes de IA, conforme README.
+Coordenação: Rafael Marques. Desenvolvimento e revisão com assistência de IA.

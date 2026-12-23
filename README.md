@@ -6,7 +6,7 @@ Python 3.12 · FastAPI · SQLite · scikit-learn · llama.cpp · MCP
 
 [Experimentar online](https://rafaelvsmarques.github.io/labs/trilha-mg/) · [Começar](#instalação-local) · [Apresentação institucional](docs/APRESENTACAO.md) · [Roteiro de demonstração](#roteiro-de-demonstração) · [Evidências](docs/VALIDACAO.md) · [API e integração](docs/INTEGRACAO.md) · [Segurança](SECURITY.md)
 
-**Rafael Marques — idealizador, coordenador técnico e gestor da equipe de agentes de IA.** Definição de escopo, priorização, integração, critérios de aceite e acompanhamento da entrega; desenvolvimento e revisão com assistência de IA.
+**Rafael Marques — idealizador e coordenador técnico.** Definição de escopo, priorização, integração, critérios de aceite e acompanhamento da entrega; desenvolvimento e revisão com assistência de IA.
 
 O Trilha MG ajuda equipes de atendimento a decidir quando usar IA, quanto gastar e quando pedir revisão humana. Cada órgão pode definir quais modelos ficam disponíveis e quanto pode gastar por mês. O histórico registra o motivo de cada decisão sem guardar o texto original do chamado.
 
@@ -187,7 +187,7 @@ A API aplica o isolamento na aplicação e usa SQLite em modo WAL em disco local
 
 **Coordenação e responsabilidade pelo projeto:** [Rafael Marques](https://github.com/Rafaelvsmarques) · [Portfólio](https://rafaelvsmarques.github.io/).
 
-**Colaboração técnica assistida por IA:** MPB (integração inicial), agentes especializados em identidade, segurança, conhecimento, FinOps, gateway, agentes/MCP, interface e validação, além das revisões técnica e de portfólio. Os papéis identificam a participação na equipe automatizada, não pessoas ou uma empresa contratada. O histórico Git preserva as contribuições originais.
+**Método de desenvolvimento:** coordenação, decisões e responsabilidade de Rafael Marques; implementação e revisão técnica com assistência de IA. O histórico Git preserva as contribuições originais.
 
 O repositório está publicado para avaliação do portfólio; não há licença própria de distribuição declarada. Consulte [licenças e proveniência](docs/LICENCAS.md).
 
