@@ -6,6 +6,8 @@ Python 3.12 · FastAPI · SQLite · scikit-learn · llama.cpp · MCP
 
 [Experimentar online](https://rafaelvsmarques.github.io/labs/trilha-mg/) · [Começar](#instalação-local) · [Apresentação institucional](docs/APRESENTACAO.md) · [Roteiro de demonstração](#roteiro-de-demonstração) · [Evidências](docs/VALIDACAO.md) · [API e integração](docs/INTEGRACAO.md) · [Segurança](SECURITY.md)
 
+**Escolha o ambiente:** demonstração online para conhecer o fluxo ilustrativo; execução local para reproduzir as funcionalidades do backend, API e testes documentados. A página pública não equivale a uma implantação institucional do backend.
+
 **Rafael Marques — idealizador e coordenador técnico.** Definição de escopo, priorização, integração, critérios de aceite e acompanhamento da entrega; desenvolvimento e revisão com assistência de IA.
 
 O Trilha MG ajuda equipes de atendimento a decidir quando usar IA, quanto gastar e quando pedir revisão humana. Cada órgão pode definir quais modelos ficam disponíveis e quanto pode gastar por mês. O histórico registra o motivo de cada decisão sem guardar o texto original do chamado.
